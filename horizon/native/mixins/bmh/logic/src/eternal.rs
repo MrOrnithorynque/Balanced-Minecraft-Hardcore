@@ -232,6 +232,30 @@ pub fn is_bundle(item: &str) -> bool {
     item == ETERNAL_BUNDLE
 }
 
+/// The most a bundle holds, in 64ths of a stack (EternalBundleItem.java:44, `MAX_WEIGHT`).
+pub const BUNDLE_MAX_WEIGHT: u32 = 64;
+
+/// The lang key of the fullness line (vanilla, EternalBundleItem.java:226).
+pub const KEY_BUNDLE_FULLNESS: &str = "item.minecraft.bundle.fullness";
+
+/// The weight of `count` items of one kind in a bundle, in 64ths: `count / max_stack_size` of a
+/// stack (vanilla `BundleContents.getWeight`). A stack that cannot stack counts as one stack.
+pub fn bundle_item_weight(count: u32, max_stack_size: u32) -> u32 {
+    count.saturating_mul(BUNDLE_MAX_WEIGHT) / max_stack_size.max(1)
+}
+
+/// The weight of a bundle that sits inside another one: one 16th of a stack and its own contents
+/// (vanilla `BundleContents.getWeight`).
+pub fn nested_bundle_weight(inner: u32) -> u32 {
+    BUNDLE_MAX_WEIGHT / 16 + inner
+}
+
+/// The number the fullness line shows: the weight, at most the full bundle
+/// (EternalBundleItem.java:227, `mulAndTruncate(weight, 64)`).
+pub fn bundle_fullness(weight: u32) -> u32 {
+    weight.min(BUNDLE_MAX_WEIGHT)
+}
+
 /// The sound of a bundle that drops its contents (EternalBundleItem.java:253, `BUNDLE_DROP_CONTENTS`).
 pub const BUNDLE_DROP_SOUND: &str = "minecraft:item.bundle.drop_contents";
 
@@ -404,6 +428,19 @@ pub fn current_rule(read: Option<bool>, last_set: Option<bool>) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_bundle_weighs_its_items_in_64ths_of_a_stack() {
+        assert_eq!(bundle_item_weight(64, 64), 64);
+        assert_eq!(bundle_item_weight(8, 16), 32);
+        assert_eq!(bundle_item_weight(1, 1), 64);
+        assert_eq!(bundle_item_weight(3, 64), 3);
+        assert_eq!(bundle_item_weight(5, 0), 320);
+        assert_eq!(nested_bundle_weight(10), 14);
+        assert_eq!(bundle_fullness(0), 0);
+        assert_eq!(bundle_fullness(30), 30);
+        assert_eq!(bundle_fullness(200), 64);
+    }
+
     use super::*;
     use super::super::ids::{
         DORMANT_TOTEM, ECHO_HEART, ETERNAL_AXE, ETERNAL_PICKAXE, ETERNAL_SWORD, NAVIGATOR_AMULET,

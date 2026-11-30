@@ -433,6 +433,13 @@ impl Search {
     }
 }
 
+/// True when a death starts a distant respawn: a Survival player, the rule on and a world that is
+/// not hardcore. A hardcore world has no exile and no journey (RespawnEffectHandler.java:38,
+/// JourneySignal.java:30).
+pub fn exile_applies(survival: bool, rule_on: bool, hardcore: bool) -> bool {
+    survival && rule_on && !hardcore
+}
+
 /// True when a search that started `ticks` server ticks ago must fail (RespawnSearch.java:105).
 pub fn timed_out(ticks: u32) -> bool {
     ticks > TIMEOUT_TICKS
@@ -683,6 +690,15 @@ impl Rng {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_hardcore_world_has_no_exile() {
+        assert!(exile_applies(true, true, false));
+        assert!(!exile_applies(true, true, true));
+        assert!(!exile_applies(false, true, false));
+        assert!(!exile_applies(true, false, false));
+        assert!(!exile_applies(false, false, true));
+    }
+
     use super::*;
     use std::collections::{BTreeMap, BTreeSet};
 

@@ -1,8 +1,8 @@
-use crate::logic::{eternal, ids};
+use crate::logic::{eternal, ids, tools};
 use mod_api::{
-    Compound, Flow, Hand, Host, HostSide, InteractionResult, ItemKey, ItemPart, ItemStack,
+    ClientHost, Compound, Flow, Hand, Host, HostSide, InteractionResult, ItemKey, ItemPart, ItemStack,
     ItemStackedOnOtherEvent, PlayerRef, RandomSource, Registrar, ServerHost, SoundSource, StatType,
-    Tag, UseItemEvent,
+    Tag, Text, TooltipEvent, UseItemEvent,
 };
 use std::sync::OnceLock;
 
@@ -107,6 +107,44 @@ impl ItemPart for BundlePart {
         spill(server, player, slot, event.stack, contents);
         Some(InteractionResult::SuccessServer)
     }
+
+    fn tooltip(&self, host: &dyn ClientHost, event: &mut TooltipEvent<'_>) {
+        let weight = weight(host, event.stack, 0).unwrap_or_default();
+        let used = eternal::bundle_fullness(weight);
+        let mut fullness = Text::translate(
+            eternal::KEY_BUNDLE_FULLNESS,
+            vec![
+                Text::literal(used.to_string()),
+                Text::literal(eternal::BUNDLE_MAX_WEIGHT.to_string()),
+            ],
+        );
+        fullness.style.color = Some(format!("#{:06x}", tools::GRAY));
+        let mut heavy = Text::translate(tools::KEY_HEAVY, vec![]);
+        heavy.style.color = Some(format!("#{:06x}", tools::GOLD));
+        let at = event.lines.len().min(1);
+        event
+            .lines
+            .splice(at..at, [(fullness, u32::MAX), (heavy, u32::MAX)]);
+    }
+}
+
+/// The weight of the contents of a bundle, in 64ths of a stack. A bundle inside counts one 16th
+/// and its own contents. The depth stops a broken stack from looping.
+fn weight(host: &dyn Host, bundle: &ItemStack, depth: u32) -> Option<u32> {
+    if depth > 8 {
+        return None;
+    }
+    let mut total = 0u32;
+    for item in contents_of(host, bundle)? {
+        let part = if super::component(&item, "minecraft:bundle_contents").is_some() {
+            eternal::nested_bundle_weight(weight(host, &item, depth + 1)?)
+        } else {
+            let max = host.max_stack_size(item.item()).unwrap_or(64);
+            eternal::bundle_item_weight(item.count(), max)
+        };
+        total = total.saturating_add(part);
+    }
+    Some(total)
 }
 
 fn holds_items(bundle: &ItemStack) -> bool {

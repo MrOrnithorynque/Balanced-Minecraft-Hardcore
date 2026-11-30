@@ -4,6 +4,7 @@
 
 pub mod amulet;
 pub mod contract;
+pub mod dat;
 pub mod eternal;
 pub mod homecoming;
 pub mod ids;

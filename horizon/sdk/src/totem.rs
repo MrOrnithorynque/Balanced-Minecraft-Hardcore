@@ -3,8 +3,8 @@ use std::sync::{Mutex, OnceLock};
 
 use crate::logic::{ids, respawn, totem};
 use mod_api::{
-    ActiveEffect, Flow, Identifier, ItemStack, LivingDeathEvent, LivingUseTotemEvent, ServerHost,
-    StatType,
+    ActiveEffect, ClientHost, Flow, Identifier, ItemPart, ItemStack, LivingDeathEvent,
+    LivingUseTotemEvent, Registrar, ServerHost, StatType, Text, TooltipEvent,
 };
 
 use crate::respawn::player_by_entity;
@@ -23,6 +23,39 @@ fn pending() -> std::sync::MutexGuard<'static, Pending> {
         .get_or_init(Mutex::default)
         .lock()
         .unwrap_or_else(|error| error.into_inner())
+}
+
+/// The tooltip of the four totem items: the lines of `totem::tooltip`, under the name.
+struct TotemTooltip;
+
+#[mod_api::horizon_part]
+impl ItemPart for TotemTooltip {
+    fn tooltip(&self, host: &dyn ClientHost, event: &mut TooltipEvent<'_>) {
+        let item = event.stack.item().id(host);
+        for (offset, line) in totem::tooltip(&item).into_iter().enumerate() {
+            let arguments = line
+                .number
+                .map(|number| Text::literal(number.to_string()))
+                .into_iter()
+                .collect();
+            let mut text = Text::translate(line.key, arguments);
+            text.style.color = Some(format!("#{:06x}", line.color));
+            let index = (1 + offset).min(event.lines.len());
+            event.lines.insert(index, (text, u32::MAX));
+        }
+    }
+}
+
+pub(super) fn register(registrar: &mut dyn Registrar) {
+    for id in [
+        ids::TOTEM_OF_ETERNITY,
+        ids::SLEEPING_TOTEM,
+        ids::DORMANT_TOTEM,
+        ids::ECHO_HEART,
+    ] {
+        let item = registrar.item_key(id);
+        registrar.item_part(item, TotemTooltip);
+    }
 }
 
 pub(super) fn reset() {

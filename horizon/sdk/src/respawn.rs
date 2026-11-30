@@ -92,9 +92,11 @@ pub(super) fn on_player_died(host: &mut dyn ServerHost, uuid: u128) {
     let Some(player) = host.player(uuid) else {
         return;
     };
-    if player.game_mode(host) != Some(GameMode::Survival)
-        || !settings::rule(host, Rule::RandomDeathSpawnPoint)
-    {
+    if !logic::exile_applies(
+        player.game_mode(host) == Some(GameMode::Survival),
+        settings::rule(host, Rule::RandomDeathSpawnPoint),
+        settings::is_hardcore(host),
+    ) {
         return;
     }
     let Some(overworld) = host.level(logic::OVERWORLD) else {
@@ -321,9 +323,11 @@ pub(super) fn on_position(host: &mut dyn ServerHost, event: &mut PlayerRespawnPo
     let Some(mut pending) = state().searches.remove(&uuid) else {
         return;
     };
-    if event.player.game_mode(host) != Some(GameMode::Survival)
-        || !settings::rule(host, Rule::RandomDeathSpawnPoint)
-    {
+    if !logic::exile_applies(
+        event.player.game_mode(host) == Some(GameMode::Survival),
+        settings::rule(host, Rule::RandomDeathSpawnPoint),
+        settings::is_hardcore(host),
+    ) {
         release_search(host, uuid, &pending);
         if pending.departure_sent {
             journey::send(host, event.player, JourneySignal::Ready);

@@ -549,6 +549,321 @@ pub fn parse_choice(text: &str) -> Option<Rules> {
     parse_bool(text.trim()).map(Rules::all).or_else(|| read_rule_entries(text))
 }
 
+// ---------------------------------------------------------------------------------------------
+// The SDK package: the config page of Options > Mods (S4)
+// ---------------------------------------------------------------------------------------------
+
+/// One slider of the config page. The SDK draws it (`SettingSpec::range`) and keeps its value.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PageSetting {
+    /// The value of the config file it shows.
+    pub field: Field,
+    /// The setting key (`a-z`, `0-9`, `_`).
+    pub key: &'static str,
+    /// The lang key of the label of its row.
+    pub label: &'static str,
+    /// The lang key of its tooltip.
+    pub tooltip: &'static str,
+    /// The lowest value (BMHConfigLimits.java).
+    pub min: i32,
+    /// The highest value (BMHConfigLimits.java).
+    pub max: i32,
+    /// The distance between two stops of the slider.
+    pub step: i32,
+}
+
+/// A distance slider stops every 1000 blocks. Both Java defaults and both limits are multiples of
+/// it. The Java screen takes any number: a value between two stops comes only from the file.
+pub const DISTANCE_SLIDER_STEP: i32 = 1000;
+
+/// The three sliders of the page, in the order of the Java screen (ConfigScreen.java:55-57).
+pub const PAGE: [PageSetting; 3] = [
+    PageSetting {
+        field: Field::MinDistance,
+        key: "min_distance_from_bed",
+        label: "bmh.config.short.minDistanceFromBed",
+        tooltip: "bmh.config.tooltip.minDistanceFromBed",
+        min: Config::MIN_DISTANCE,
+        max: Config::MAX_DISTANCE,
+        step: DISTANCE_SLIDER_STEP,
+    },
+    PageSetting {
+        field: Field::MaxDistance,
+        key: "max_distance_from_bed",
+        label: "bmh.config.short.maxDistanceFromBed",
+        tooltip: "bmh.config.tooltip.maxDistanceFromBed",
+        min: Config::MIN_DISTANCE,
+        max: Config::MAX_DISTANCE,
+        step: DISTANCE_SLIDER_STEP,
+    },
+    PageSetting {
+        field: Field::AmuletPoints,
+        key: "max_amulet_points",
+        label: "bmh.config.short.maxAmuletPoints",
+        tooltip: "bmh.config.tooltip.maxAmuletPoints",
+        min: Config::MIN_AMULET_POINTS,
+        max: Config::MAX_AMULET_POINTS,
+        step: POINTS_STEP,
+    },
+];
+
+/// The slider of a setting key, if the key is one of the page.
+pub fn page_setting(key: &str) -> Option<PageSetting> {
+    PAGE.iter().copied().find(|setting| setting.key == key)
+}
+
+/// The slider that shows a field.
+pub fn page_setting_of(field: Field) -> PageSetting {
+    PAGE.iter()
+        .copied()
+        .find(|setting| setting.field == field)
+        .unwrap_or(PAGE[0])
+}
+
+/// The text the SDK keeps for a slider value. `SettingSpec::store` writes an `f64` with
+/// `to_string`, and an integer `f64` has no decimal point, so the two texts are the same.
+pub fn page_text(value: i32) -> String {
+    value.to_string()
+}
+
+/// The config after the player moved the slider of `field` to `value`. The value is rounded and
+/// kept in the Java range. The Java screen refuses a minimum above the maximum
+/// (ConfigScreen.java:104-106). A slider cannot refuse, so the other distance follows: a minimum
+/// raised above the maximum raises the maximum, and a maximum lowered under the minimum lowers
+/// the minimum. The second value tells which other field changed, if one did.
+pub fn config_from_page(config: Config, field: Field, value: f64) -> (Config, Option<Field>) {
+    let setting = page_setting_of(field);
+    let value = if value.is_finite() {
+        (value.round() as i64).clamp(i64::from(setting.min), i64::from(setting.max)) as i32
+    } else {
+        field_value(config, field)
+    };
+    let mut next = config;
+    match field {
+        Field::MinDistance => {
+            next.min_distance = value;
+            if next.min_distance > next.max_distance {
+                next.max_distance = next.min_distance;
+                return (next, Some(Field::MaxDistance));
+            }
+        }
+        Field::MaxDistance => {
+            next.max_distance = value;
+            if next.max_distance < next.min_distance {
+                next.min_distance = next.max_distance;
+                return (next, Some(Field::MinDistance));
+            }
+        }
+        Field::AmuletPoints => next.max_amulet_points = value,
+    }
+    (next, None)
+}
+
+/// The width of a tooltip line (vanilla `Tooltip.MAX_WIDTH`).
+pub const TOOLTIP_WIDTH: f32 = 170.0;
+
+/// Splits a text into lines no wider than `max` pixels at the spaces, as vanilla `Tooltip.create`
+/// splits a tooltip. `width` measures a text. A word wider than `max` stays whole on its line.
+pub fn wrap_words(text: &str, max: f32, width: impl Fn(&str) -> f32) -> Vec<String> {
+    let mut lines = Vec::new();
+    let mut line = String::new();
+    for word in text.split_whitespace() {
+        let candidate = if line.is_empty() {
+            word.to_owned()
+        } else {
+            format!("{line} {word}")
+        };
+        if line.is_empty() || width(&candidate) <= max {
+            line = candidate;
+        } else {
+            lines.push(std::mem::replace(&mut line, word.to_owned()));
+        }
+    }
+    if !line.is_empty() {
+        lines.push(line);
+    }
+    lines
+}
+
+// ---------------------------------------------------------------------------------------------
+// The SDK package: the Create New World button (S2)
+// ---------------------------------------------------------------------------------------------
+//
+// The SDK screen hooks give the screen id (`world_create`), the window and the pointer, but not
+// the open tab. So the module follows the tab itself: a new Create New World screen opens on the
+// Game tab, a left press on the tab bar picks a tab, and Ctrl (Cmd on macOS) with a digit or Tab
+// picks one from the keyboard. The layout is the one of Horizon's title screen at the pinned
+// Nightly 2b77287 (`title/create_world.rs`: `tabs`, `tab_at`, `next_tab_index`, `grid`).
+
+/// The file in the mod's data folder (`ConfigHost::data_files`) that carries the choice from the
+/// window to the single player server. The server reads it when it opens a new world.
+pub const CHOICE_FILE: &str = "new_world_choice.txt";
+
+/// The lang key of the label of the button (CreateWorldGameTabMixin.java:27).
+pub const KEY_CREATE_BUTTON: &str = "bmh.createWorld.balancedHardcore";
+
+/// The lang key of the tooltip of the button (CreateWorldGameTabMixin.java:28).
+pub const KEY_CREATE_INFO: &str = "bmh.createWorld.balancedHardcore.info";
+
+/// The number of tabs of Create New World: Game, World and More.
+const TAB_COUNT: usize = 3;
+
+/// The index of the More tab, which opens the Game Rules and Experiments screens.
+pub const MORE_TAB: usize = 2;
+
+/// The screens that a new Create New World screen opens from: the title, the world list, and
+/// the Edit World screen (Re-Create). The editors of the World tab and the Data Packs screen are
+/// not in the list: the same Create New World screen comes back from them.
+pub fn is_create_entry(id: &str) -> bool {
+    matches!(id, "title" | "world_select" | "world_edit")
+}
+
+/// `Mth.roundToward`: up to a multiple of `step`.
+fn round_toward(value: f32, step: f32) -> f32 {
+    (value / step).ceil() * step
+}
+
+/// The x of the first tab and the width of one tab (`MenuTabBar.arrangeElements`).
+fn tabs(width: f32) -> (f32, f32) {
+    let bar = width.min(400.0) - 28.0;
+    (
+        round_toward(((width - bar) / 2.0).trunc(), 2.0),
+        round_toward((bar / TAB_COUNT as f32).trunc(), 2.0),
+    )
+}
+
+/// The tab under the pointer, for a window `width` GUI pixels wide.
+pub fn tab_at(width: f32, pointer: [f32; 2]) -> Option<usize> {
+    let [x, y] = pointer;
+    let (x0, tab) = tabs(width.ceil());
+    ((0.0..TAB_BAR).contains(&y) && x >= x0)
+        .then(|| ((x - x0) / tab) as usize)
+        .filter(|index| *index < TAB_COUNT)
+}
+
+/// The digit of a key on the number row or on the keypad.
+fn digit(key: &str) -> Option<i32> {
+    let rest = key
+        .strip_prefix("key.keyboard.keypad.")
+        .or_else(|| key.strip_prefix("key.keyboard."))?;
+    match rest.as_bytes() {
+        [digit @ b'0'..=b'9'] => Some(i32::from(digit - b'0')),
+        _ => None,
+    }
+}
+
+/// The tab that Ctrl (Cmd on macOS) and `key` pick (`TabNavigationBar.keyPressed`): a digit picks
+/// a tab (1 the first, 0 the tenth, kept to the last tab), Tab the next one, Shift and Tab the one
+/// before. None when the key picks no tab.
+pub fn tab_key(tab: usize, key: &str, ctrl: bool, shift: bool) -> Option<usize> {
+    if !ctrl {
+        return None;
+    }
+    if let Some(digit) = digit(key) {
+        return Some(((digit - 1).rem_euclid(10) as usize).min(TAB_COUNT - 1));
+    }
+    if key != "key.keyboard.tab" {
+        return None;
+    }
+    let next = tab as i32 + if shift { -1 } else { 1 };
+    Some(next.rem_euclid(TAB_COUNT as i32) as usize)
+}
+
+/// True on the Game Rules or the Experiments button of the More tab: the first two buttons of its
+/// grid, 210 by 20 and 28 pixels apart. The grid is 210 by 76, at half of the width and one sixth
+/// of the free height. Both buttons open a screen inside Create New World that keeps its screen id.
+pub fn more_overlay_at(window: [f32; 4], pointer: [f32; 2]) -> bool {
+    let [x, y, width, height] = window;
+    let (width, height) = (width.ceil(), height.ceil());
+    let area = height - TAB_BAR - FOOTER;
+    let grid_x = x + ((width - BUTTON_WIDTH) * 0.5).trunc();
+    let grid_y = y + TAB_BAR + ((area - 76.0) * 0.166_666_67).trunc();
+    (0..2).any(|row| {
+        let top = grid_y + 28.0 * row as f32;
+        inside([grid_x, top, BUTTON_WIDTH, BUTTON_HEIGHT], pointer)
+    })
+}
+
+/// True on Done or Cancel of the Game Rules or the Experiments screen: two buttons 150 wide and 8
+/// apart in the footer (`HeaderAndFooterLayout`). A press there closes that screen.
+pub fn overlay_footer_at(window: [f32; 4], pointer: [f32; 2]) -> bool {
+    let [x, y, width, height] = window;
+    let (width, height) = (width.ceil(), height.ceil());
+    let left = x + ((width - 308.0) / 2.0).trunc();
+    let top = y + height - FOOTER + 6.0;
+    inside([left, top, 150.0, 20.0], pointer) || inside([left + 158.0, top, 150.0, 20.0], pointer)
+}
+
+/// What the module knows of one Create New World screen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CreateScreen {
+    /// The open tab: Game 0, World 1, More 2.
+    pub tab: usize,
+    /// True while the Game Rules or the Experiments screen covers it. These screens take every
+    /// press and every tab key, and the button is not drawn.
+    pub covered: bool,
+    /// The choice of the button: every BMH rule on, or every rule off.
+    pub enabled: bool,
+}
+
+impl CreateScreen {
+    /// A new screen: the Game tab, nothing over it, and the button ON. Every BMH rule of a new
+    /// world is on (BMHGameRules.java:27-37).
+    pub const NEW: CreateScreen = CreateScreen {
+        tab: GAME_TAB,
+        covered: false,
+        enabled: true,
+    };
+
+    /// The place of the button. None when it is not shown.
+    pub fn button(self, window: [f32; 4]) -> Option<[f32; 4]> {
+        if self.covered {
+            return None;
+        }
+        button_rect(window, self.tab)
+    }
+
+    /// A left press at `pointer`. True when it lands on the button: the choice flips, and the
+    /// press must go no further. Otherwise the module follows what the press does to the screen.
+    pub fn press(&mut self, window: [f32; 4], pointer: [f32; 2]) -> bool {
+        if self.covered {
+            if overlay_footer_at(window, pointer) {
+                self.covered = false;
+            }
+            return false;
+        }
+        if self.button(window).is_some_and(|rect| inside(rect, pointer)) {
+            self.enabled = !self.enabled;
+            return true;
+        }
+        if let Some(tab) = tab_at(window[2], pointer) {
+            self.tab = tab;
+        } else if self.tab == MORE_TAB && more_overlay_at(window, pointer) {
+            self.covered = true;
+        }
+        false
+    }
+
+    /// A key press. Escape closes the Game Rules or the Experiments screen. Ctrl and a digit or Tab
+    /// pick a tab while nothing covers the screen.
+    pub fn key(&mut self, key: &str, ctrl: bool, shift: bool) {
+        if self.covered {
+            if key == "key.keyboard.escape" {
+                self.covered = false;
+            }
+            return;
+        }
+        if let Some(tab) = tab_key(self.tab, key, ctrl, shift) {
+            self.tab = tab;
+        }
+    }
+
+    /// The text of the choice file for this screen.
+    pub fn choice(self) -> String {
+        choice_text(Rules::all(self.enabled))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -984,5 +1299,186 @@ mod tests {
         assert_eq!(parse_choice("false\n"), Some(Rules::all(false)));
         assert_eq!(parse_choice(""), None);
         assert_eq!(parse_choice("on"), None);
+    }
+
+    // The SDK package (S4 page, S2 button).
+
+    #[test]
+    fn the_page_has_three_sliders_with_the_java_ranges_and_valid_keys() {
+        assert_eq!(PAGE.map(|setting| setting.field), [Field::MinDistance, Field::MaxDistance, Field::AmuletPoints]);
+        for setting in PAGE {
+            assert!(setting.min < setting.max && setting.step > 0);
+            assert_eq!((setting.max - setting.min) % setting.step, 0, "{}", setting.key);
+            // The default of the field is a stop of the slider.
+            assert_eq!((field_value(Config::DEFAULT, setting.field) - setting.min) % setting.step, 0);
+            // `SettingSpec::check`: a-z, 0-9, `_`, `-` and `.`, at most 64 bytes.
+            assert!(setting.key.len() <= 64);
+            assert!(setting.key.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_'));
+            assert_eq!(page_setting(setting.key), Some(setting));
+            assert_eq!(page_setting_of(setting.field), setting);
+        }
+        assert_eq!((PAGE[0].min, PAGE[0].max), (5000, 200_000));
+        assert_eq!((PAGE[2].min, PAGE[2].max), (1, 16));
+        assert_eq!(page_setting("maxAmuletPoints"), None);
+        // The kept text reads back as the slider's f64.
+        assert_eq!(page_text(60_000).parse::<f64>(), Ok(60_000.0));
+        assert_eq!(page_text(60_000), 60_000.0_f64.to_string());
+    }
+
+    #[test]
+    fn a_slider_change_keeps_the_range_and_the_minimum_under_the_maximum() {
+        let base = Config::DEFAULT;
+        let (config, moved) = config_from_page(base, Field::AmuletPoints, 7.0);
+        assert_eq!((config.max_amulet_points, moved), (7, None));
+        assert_eq!(config_from_page(base, Field::AmuletPoints, 99.0).0.max_amulet_points, 16);
+        assert_eq!(config_from_page(base, Field::AmuletPoints, 0.4).0.max_amulet_points, 1);
+        assert_eq!(config_from_page(base, Field::MinDistance, 12_000.4).0.min_distance, 12_000);
+        assert_eq!(config_from_page(base, Field::MinDistance, f64::NAN), (base, None));
+        // A minimum raised above the maximum raises the maximum.
+        let (config, moved) = config_from_page(base, Field::MinDistance, 80_000.0);
+        assert_eq!((config.min_distance, config.max_distance, moved), (80_000, 80_000, Some(Field::MaxDistance)));
+        // A maximum lowered under the minimum lowers the minimum.
+        let start = Config { min_distance: 30_000, ..base };
+        let (config, moved) = config_from_page(start, Field::MaxDistance, 10_000.0);
+        assert_eq!((config.min_distance, config.max_distance, moved), (10_000, 10_000, Some(Field::MinDistance)));
+        // Equal values are allowed (the Java screen refuses only min > max).
+        let (config, moved) = config_from_page(base, Field::MaxDistance, 5000.0);
+        assert_eq!((config.min_distance, config.max_distance, moved), (5000, 5000, None));
+        // The other values never change.
+        assert_eq!(config_from_page(base, Field::MaxDistance, 70_000.0).0.max_amulet_points, 5);
+    }
+
+    #[test]
+    fn a_tooltip_is_split_at_the_spaces_under_the_width() {
+        let width = |text: &str| text.chars().count() as f32 * 6.0;
+        let lines = wrap_words("Distant respawn and eternal items. Turning it off", 60.0, width);
+        assert_eq!(lines, ["Distant", "respawn", "and", "eternal", "items.", "Turning it", "off"]);
+        assert!(lines.iter().all(|line| width(line) <= 60.0));
+        assert_eq!(wrap_words("averyveryverylongword x", 30.0, width), ["averyveryverylongword", "x"]);
+        assert!(wrap_words("   ", 30.0, width).is_empty());
+        assert_eq!(wrap_words("a b", TOOLTIP_WIDTH, width), ["a b"]);
+    }
+
+    #[test]
+    fn the_tab_under_the_pointer_follows_the_tab_bar_of_horizon() {
+        // GUI 427 wide: a bar of 372, tabs of 124 from x 28.
+        assert_eq!(tab_at(427.0, [27.9, 10.0]), None);
+        assert_eq!(tab_at(427.0, [28.0, 10.0]), Some(0));
+        assert_eq!(tab_at(427.0, [151.9, 0.0]), Some(0));
+        assert_eq!(tab_at(427.0, [152.0, 23.9]), Some(1));
+        assert_eq!(tab_at(427.0, [399.9, 5.0]), Some(2));
+        assert_eq!(tab_at(427.0, [400.0, 5.0]), None);
+        assert_eq!(tab_at(427.0, [200.0, 24.0]), None);
+        // GUI 854 wide: the bar keeps 372 and starts at x 242.
+        assert_eq!(tab_at(854.0, [241.0, 5.0]), None);
+        assert_eq!(tab_at(854.0, [242.0, 5.0]), Some(0));
+        assert_eq!(tab_at(854.0, [490.0, 5.0]), Some(2));
+        assert_eq!(tab_at(854.0, [614.0, 5.0]), None);
+    }
+
+    #[test]
+    fn ctrl_with_a_digit_or_tab_picks_a_tab() {
+        assert_eq!(tab_key(0, "key.keyboard.2", true, false), Some(1));
+        assert_eq!(tab_key(0, "key.keyboard.keypad.3", true, false), Some(2));
+        assert_eq!(tab_key(2, "key.keyboard.1", true, false), Some(0));
+        // 0 is the tenth tab and 4 to 9 are past the last: both land on More.
+        assert_eq!(tab_key(0, "key.keyboard.0", true, false), Some(2));
+        assert_eq!(tab_key(0, "key.keyboard.7", true, false), Some(2));
+        assert_eq!(tab_key(2, "key.keyboard.tab", true, false), Some(0));
+        assert_eq!(tab_key(0, "key.keyboard.tab", true, true), Some(2));
+        assert_eq!(tab_key(1, "key.keyboard.tab", true, true), Some(0));
+        // Without Ctrl the keys reach the screen's own widgets.
+        assert_eq!(tab_key(0, "key.keyboard.2", false, false), None);
+        assert_eq!(tab_key(0, "key.keyboard.tab", false, false), None);
+        assert_eq!(tab_key(0, "key.keyboard.a", true, false), None);
+        assert_eq!(tab_key(0, "key.keyboard.12", true, false), None);
+        assert_eq!(tab_key(0, "key.keyboard.f1", true, false), None);
+    }
+
+    #[test]
+    fn the_more_tab_buttons_and_the_footer_of_its_screens_are_found() {
+        let window = [0.0, 0.0, 427.0, 240.0];
+        // The More grid: x 108, y 24 + 17. Game Rules, then Experiments 28 lower. Data Packs is not one.
+        assert!(more_overlay_at(window, [108.0, 41.0]));
+        assert!(more_overlay_at(window, [317.0, 60.0]));
+        assert!(more_overlay_at(window, [200.0, 69.0]));
+        assert!(!more_overlay_at(window, [200.0, 97.0]));
+        assert!(!more_overlay_at(window, [107.0, 45.0]));
+        // Done at x 59 and Cancel at x 217, both at y 213.
+        assert!(overlay_footer_at(window, [59.0, 213.0]));
+        assert!(overlay_footer_at(window, [366.0, 232.0]));
+        assert!(!overlay_footer_at(window, [212.0, 220.0]));
+        assert!(!overlay_footer_at(window, [100.0, 212.0]));
+    }
+
+    #[test]
+    fn a_create_screen_follows_the_tabs_and_flips_only_on_its_button() {
+        let window = [0.0, 0.0, 427.0, 240.0];
+        let mut screen = CreateScreen::NEW;
+        assert_eq!(screen.choice(), "true");
+        let button = screen.button(window).expect("the Game tab shows the button");
+        assert_eq!(button, [108.0, 160.0, 210.0, 20.0]);
+        // A press on the button flips the choice and is the module's.
+        assert!(screen.press(window, [200.0, 170.0]));
+        assert_eq!((screen.enabled, screen.choice()), (false, "false".to_owned()));
+        // A press elsewhere is the game's.
+        assert!(!screen.press(window, [200.0, 100.0]));
+        assert!(!screen.enabled);
+        // The World tab: no button, and a press at its place changes nothing.
+        assert!(!screen.press(window, [200.0, 10.0]));
+        assert_eq!(screen.tab, 1);
+        assert_eq!(screen.button(window), None);
+        assert!(!screen.press(window, [200.0, 170.0]));
+        assert!(!screen.enabled);
+        // Ctrl 1 goes back to the Game tab.
+        screen.key("key.keyboard.1", true, false);
+        assert_eq!(screen.tab, 0);
+        assert!(screen.press(window, [200.0, 170.0]));
+        assert!(screen.enabled);
+    }
+
+    #[test]
+    fn the_game_rules_screen_hides_the_button_until_it_closes() {
+        let window = [0.0, 0.0, 427.0, 240.0];
+        let mut screen = CreateScreen::NEW;
+        screen.key("key.keyboard.3", true, false);
+        assert_eq!(screen.tab, MORE_TAB);
+        // Game Rules opens over the screen.
+        assert!(!screen.press(window, [200.0, 45.0]));
+        assert!(screen.covered);
+        // Its own presses and Ctrl keys do not change the tab.
+        assert!(!screen.press(window, [60.0, 10.0]));
+        screen.key("key.keyboard.1", true, false);
+        assert_eq!((screen.tab, screen.button(window)), (MORE_TAB, None));
+        // Done closes it; then the tab bar works again.
+        assert!(!screen.press(window, [100.0, 220.0]));
+        assert!(!screen.covered);
+        assert!(!screen.press(window, [60.0, 10.0]));
+        assert_eq!(screen.tab, 0);
+        assert!(screen.button(window).is_some());
+        // Experiments, then Escape.
+        screen.key("key.keyboard.tab", true, true);
+        assert_eq!(screen.tab, MORE_TAB);
+        assert!(!screen.press(window, [200.0, 75.0]));
+        assert!(screen.covered);
+        screen.key("key.keyboard.escape", false, false);
+        assert!(!screen.covered);
+        // The Data Packs button opens a screen of its own id: nothing covers this one.
+        assert!(!screen.press(window, [200.0, 100.0]));
+        assert!(!screen.covered);
+        // On the Game tab the same places are the game's.
+        let mut game = CreateScreen::NEW;
+        assert!(!game.press(window, [200.0, 45.0]));
+        assert!(!game.covered);
+    }
+
+    #[test]
+    fn a_new_create_screen_opens_from_the_title_the_list_or_edit_world() {
+        for id in ["title", "world_select", "world_edit"] {
+            assert!(is_create_entry(id), "{id}");
+        }
+        for id in ["world_create", "world_create_flat", "world_create_buffet", "world_preset_editor", "options", "playing"] {
+            assert!(!is_create_entry(id), "{id}");
+        }
     }
 }

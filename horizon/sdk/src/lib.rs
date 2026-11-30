@@ -40,6 +40,16 @@ impl Hooks for Bmh {
         amulet::register(registrar);
         ritual::register(registrar);
         totem_placement::register(registrar);
+        totem::register(registrar);
+        settings::register(registrar);
+    }
+
+    fn setting_changed(
+        &self,
+        host: &mut dyn ClientHost,
+        event: &mut mod_api::SettingChangedEvent<'_>,
+    ) {
+        settings::setting_changed(host, event);
     }
 
     fn living_death(&self, host: &mut dyn ServerHost, event: &mut LivingDeathEvent<'_>) -> Flow {
@@ -145,6 +155,7 @@ impl Hooks for Bmh {
         _event: &mut mod_api::ClientTickPostEvent,
     ) {
         amulet::client::tick(host);
+        settings::sync_page(host);
     }
 
     fn client_level_unload(
@@ -161,6 +172,8 @@ impl Hooks for Bmh {
         event: &mut mod_api::ScreenRenderPostEvent<'_>,
     ) {
         amulet::client::screen(host, event);
+        settings::create_render(host, event);
+        settings::sync_page(host);
     }
 
     fn screen_mouse_button_pressed_pre(
@@ -171,7 +184,10 @@ impl Hooks for Bmh {
         if matches!(journey::click(host, event), Flow::Cancel) {
             return Flow::Cancel;
         }
-        amulet::client::click(host, event)
+        if matches!(amulet::client::click(host, event), Flow::Cancel) {
+            return Flow::Cancel;
+        }
+        settings::create_click(host, event)
     }
 
     fn screen_mouse_button_released_pre(
@@ -204,6 +220,7 @@ impl Hooks for Bmh {
         if matches!(journey::key(host, event), Flow::Cancel) {
             return Flow::Cancel;
         }
+        settings::create_key(host, event);
         amulet::client::key(host, event)
     }
 

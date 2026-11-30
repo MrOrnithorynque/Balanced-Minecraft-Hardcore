@@ -51,7 +51,10 @@ It writes the server and client logs and the result of each check.
 - A pocket save uses Horizon's vanilla totem sprite during the activation animation.
 - The journey draws over the death screen and the HUD. Horizon's file loading and resource reload overlays use a different hook.
 - The compass uses the local player's view. The constellation uses one color per triangle.
-- The port reads the Horizon world's existing BMH rules file. Direct import of Java's saved rule tags and the world creation toggle still need a port.
+- The port reads the world's BMH rules file. A world without one imports the Java rule values from `data/minecraft/game_rules.dat`.
+- The SDK has no call for the hardcore flag. The port reads it from the world's `level.dat`.
+- Create New World shows "Balanced Hardcore: ON/OFF" under Allow Commands on the Game tab. The SDK does not tell a mod which tab is open, so the mod follows the tab bar clicks and the Ctrl (Cmd on macOS) tab keys. The window keeps the choice in `horizon-mod-data/bmh/new_world_choice.txt`. The single player server reads it when it opens a new world (game time 0) and writes the six rules into `bmh/rules.txt`. The button is not greyed in Hardcore or Debug, Re-Create starts it ON, and a tab picked with keyboard focus is not followed. See `docs/horizon/log/sdk-fix-ui.md`.
+- Options > Mods > Config opens the SDK settings page with three sliders: the minimum and maximum respawn distance (steps of 1000 blocks) and the amulet points. A change writes `config/bmh-common.toml` at once. A minimum moved above the maximum moves the maximum too (the Java screen refuses to save instead).
 
 ## Publish
 

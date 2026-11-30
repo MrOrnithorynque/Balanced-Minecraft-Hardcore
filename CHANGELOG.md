@@ -18,6 +18,11 @@ All notable changes to Balanced Minecraft Hardcore. One list for every Minecraft
 - The Eternal Bundle blocks forbidden items before they enter. It displays its fullness and counts each successful use.
 - The Navigator's Amulet points north across the Overworld. The world spawn reading updates when the spawn moves.
 - You can select, cut and paste text in the amulet's point name field. BMH settings also accept exact values for both respawn distances and the point limit.
+- A hardcore world has no distant respawn and no journey scene on Horizon, as in the Java mod.
+- A Java world opened on Horizon keeps its BMH game rule values. The mod reads them once, then keeps its own rules file.
+- The Totem of Eternity, the Dormant Totem, the Hollow Totem, the Echo Heart and the Eternal Bundle show their tooltips again.
+- The Create New World screen on Horizon has the "Balanced Hardcore: ON/OFF" button again.
+- Options > Mods > Config on Horizon opens the BMH settings: both respawn distances and the amulet point limit.
 
 Coming home after an exile now has a moment of its own, and BMH has an advancement tab.
 

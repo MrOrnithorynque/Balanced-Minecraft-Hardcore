@@ -276,6 +276,15 @@ X rows:
 
 F rows: stamp the twelve fragments of section 4. `player_respawn_position` comes first: the core needs it.
 
+SDK package (Horizon Nightly 2b77287, `horizon/sdk/`), 2026-11-30. Log: `docs/horizon/log/sdk-fix-ui.md`.
+- S1 is no longer a gap of the API: the SDK registers mod game rules (`GameRulesRegistrar::game_rule_bool`, `horizon-mod-vocab/src/parts/game_rules.rs:38`), keeps them in `game_rules.dat` and lists them in the Game Rules screen. BMH does not use it yet: the six rules stay in `bmh/rules.txt`. Moving them is a separate change (it also imports Java worlds, which save the same `bmh:` keys).
+- S4 is built with the SDK settings page: `Registrar::register_setting` with three `SettingSpec::range` sliders (`horizon-mod-vocab/src/parts/settings.rs:21`, `content/mod_settings.rs:143`) and the `setting_changed` hook (`hooks/setting_changed.rs:15`), which writes the config file. No upstream ask.
+- S2 ships as a drawn button (`screen_render_post` and `screen_mouse_button_pressed_pre` on the screen id `world_create`). Upstream ask, so that the button is a real widget of the Game tab and the rules come from the screen and not from a file:
+  1. A client host read of the open Create New World screen, for the screen hooks: `ScreensClientHost::create_world(&self) -> Option<CreateWorldView>`, with `tab: usize` (Game 0, World 1, More 2), `hardcore: bool`, `debug: bool`, `recreate: bool`, and `game_rules: Vec<(String, GameRuleValue)>` (the rules the new world will get, mod rules included). None when no Create New World screen is open. Model: vanilla `WorldCreationUiState` (`getGameRules`, `isHardcore`, `isDebug`) and `CreateWorldScreen.tabManager.getCurrentTab()`.
+  2. A client host write of those rules: `ScreensClientHost::set_create_world_game_rule(&self, id: &str, value: GameRuleValue) -> bool`, false outside the screen or for an unknown rule. Model: vanilla `WorldCreationUiState.setGameRules`.
+  3. Optional: a row of the Game tab for a mod (`register_create_world_toggle(id, label, tooltip)` drawn by the game as a `CycleButton`), so that the narrator, the keyboard focus and a gamepad reach it. Model: `CreateWorldScreen.GameTab` and its `GridLayout`.
+  With 1 and 2 and the rules registered by `game_rule_bool`, the button reads and writes the six rules directly, Re-Create shows the old world's values, and the button greys out in Hardcore, as in Java.
+
 ## 7. Open questions that need a running game
 
 1. Does `run_command` work from `server_tick` on the integrated server (is `self.lan` set there)? C7, C9, C10, C14, T3, T9 depend on it (v2 1b, medium confidence; a6 V6 says yes).
