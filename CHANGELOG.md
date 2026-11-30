@@ -20,6 +20,7 @@ Coming home after an exile now has a moment of its own, and BMH has an advanceme
 ### Changed
 
 - The Eternal tools no longer show their durability in the tooltip. Vanilla shows it with advanced tooltips (F3+H), as for every other item. The tooltip keeps a line about the 7% that each death removes.
+- Eternal Item tooltips are shorter. The gold line now reads "Heavy: you wake farther away", and the lines about abilities, the totem and the anvil are shorter too. Before, the long lines made the tooltips very wide, and at a large GUI scale they filled almost the whole screen.
 
 ### Fixed
 
