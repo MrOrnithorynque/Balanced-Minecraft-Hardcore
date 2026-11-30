@@ -215,7 +215,7 @@ public class EternalBundleItem extends Item implements IEternalItem {
             @Nonnull List<Component> componentList,
             @Nonnull TooltipFlag tooltipFlag) {
 
-        componentList.add(Component.translatable("item.minecraft.bundle.fullness",
+        componentList.add(Component.translatable("tooltip.bmh.bundle_fullness",
                 Mth.mulAndTruncate(getContents(stack).weight(), MAX_WEIGHT), MAX_WEIGHT)
                 .withStyle(ChatFormatting.GRAY));
         EternalTooltips.addHeavy(componentList);
