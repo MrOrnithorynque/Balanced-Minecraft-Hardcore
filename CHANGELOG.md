@@ -24,6 +24,7 @@ Coming home after an exile now has a moment of its own, and BMH has an advanceme
 ### Fixed
 
 - A distant respawn no longer freezes the game while the new place generates. The server now prepares the place from the moment you die, and the journey screen waits until it is ready. This matters most in modpacks with a slow world generator, where the freeze could last almost a minute. If the place is not ready after 2 minutes, you respawn at your normal spawn point.
+- On Minecraft 26.1, the Eternal Bundle tooltip shows how full the bundle is again (for example 12/64). Before, it showed the raw text `item.minecraft.bundle.fullness`.
 
 ## [1.9.0] - 2026-11-07
 
