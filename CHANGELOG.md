@@ -23,6 +23,13 @@ All notable changes to Balanced Minecraft Hardcore. One list for every Minecraft
 - The Totem of Eternity, the Dormant Totem, the Hollow Totem, the Echo Heart and the Eternal Bundle show their tooltips again.
 - The Create New World screen on Horizon has the "Balanced Hardcore: ON/OFF" button again.
 - Options > Mods > Config on Horizon opens the BMH settings: both respawn distances and the amulet point limit.
+- After a distant respawn, the bell rings once. Other players nearby hear the bell and the respawn sound.
+- The Eternal Bundle shows its fullness as numbers, such as "0/64".
+- The Eternal tools show their ability, heavy and death wear lines again.
+- The tooltip lines of the Eternal Items are shorter.
+- A respawn anchor in the Nether sends you to a distant point in the Nether, not in the Overworld.
+- A hopper does not put a second Totem of Eternity in a chest. A dropper that does it gets the totem back.
+- The Dormant Totem also glints in the hotbar and in menus while it charges.
 
 Coming home after an exile now has a moment of its own, and BMH has an advancement tab.
 

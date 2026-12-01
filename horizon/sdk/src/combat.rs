@@ -645,9 +645,11 @@ impl ItemPart for ToolPart {
                 .enumerate()
         {
             let index = (1 + offset).min(event.lines.len());
-            event
-                .lines
-                .insert(index, (Text::translate(line.key, vec![]), line.color));
+            // The line colour is ARGB: a plain RGB colour has alpha 0 and the text is invisible.
+            // Give the colour in the style and draw the line opaque, as the bundle does.
+            let mut text = Text::translate(line.key, vec![]);
+            text.style.color = Some(format!("#{:06x}", line.color));
+            event.lines.insert(index, (text, u32::MAX));
         }
     }
 

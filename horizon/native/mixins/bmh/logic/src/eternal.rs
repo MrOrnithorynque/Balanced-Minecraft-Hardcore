@@ -238,6 +238,41 @@ pub const BUNDLE_MAX_WEIGHT: u32 = 64;
 /// The lang key of the fullness line (vanilla, EternalBundleItem.java:226).
 pub const KEY_BUNDLE_FULLNESS: &str = "item.minecraft.bundle.fullness";
 
+/// The fullness line, from the language's pattern of `KEY_BUNDLE_FULLNESS`. The SDK tooltip shows
+/// the raw key for a vanilla key with arguments, so the mod fills the pattern itself. The pattern
+/// takes `%s` in order, `%1$s` and `%2$s` by position, and `%%`. No pattern gives `used/max`.
+pub fn bundle_fullness_text(pattern: Option<&str>, used: u32, max: u32) -> String {
+    let Some(pattern) = pattern else {
+        return format!("{used}/{max}");
+    };
+    let values = [used.to_string(), max.to_string()];
+    let mut out = String::new();
+    let mut next = 0;
+    let mut rest = pattern;
+    while let Some(at) = rest.find('%') {
+        out.push_str(&rest[..at]);
+        let tail = &rest[at + 1..];
+        if let Some(after) = tail.strip_prefix('%') {
+            out.push('%');
+            rest = after;
+        } else if let Some(after) = tail.strip_prefix('s') {
+            out.push_str(values.get(next).map_or("", String::as_str));
+            next += 1;
+            rest = after;
+        } else if let Some((index, after)) = tail.split_once("$s")
+            && let Ok(position) = index.parse::<usize>()
+        {
+            out.push_str(values.get(position.wrapping_sub(1)).map_or("", String::as_str));
+            rest = after;
+        } else {
+            out.push('%');
+            rest = tail;
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 /// The weight of `count` items of one kind in a bundle, in 64ths: `count / max_stack_size` of a
 /// stack (vanilla `BundleContents.getWeight`). A stack that cannot stack counts as one stack.
 pub fn bundle_item_weight(count: u32, max_stack_size: u32) -> u32 {
@@ -439,6 +474,18 @@ mod tests {
         assert_eq!(bundle_fullness(0), 0);
         assert_eq!(bundle_fullness(30), 30);
         assert_eq!(bundle_fullness(200), 64);
+    }
+
+    #[test]
+    fn bundle_fullness_text_fills_the_language_pattern() {
+        assert_eq!(bundle_fullness_text(Some("%s/%s"), 12, 64), "12/64");
+        assert_eq!(bundle_fullness_text(Some("%2$s/%1$s"), 12, 64), "64/12");
+        assert_eq!(bundle_fullness_text(Some("%s el %s"), 0, 64), "0 el 64");
+        assert_eq!(bundle_fullness_text(Some("%s／%s"), 3, 64), "3／64");
+        assert_eq!(bundle_fullness_text(Some("100%% %s"), 1, 64), "100% 1");
+        assert_eq!(bundle_fullness_text(Some("%s %s %s %9$s"), 1, 2), "1 2  ");
+        assert_eq!(bundle_fullness_text(Some("50% %d"), 1, 2), "50% %d");
+        assert_eq!(bundle_fullness_text(None, 5, 64), "5/64");
     }
 
     use super::*;

@@ -5,7 +5,7 @@ use crate::logic::contract::{Exile, Rule};
 use crate::logic::respawn::{self as logic, Blocks, SearchWorld};
 use mod_api::{
     GameMode, Heightmap, LevelRef, LivingDeathEvent, PlayerRef, PlayerRespawnPositionEvent,
-    RandomSource, Registrar, ServerHost, SoundSource, StatType, TicketController, TicketOwner,
+    RandomSource, Registrar, ServerHost, StatType, TicketController, TicketOwner,
     ValidateTicketsEvent,
 };
 
@@ -430,23 +430,11 @@ fn arrive(host: &mut dyn ServerHost, player: PlayerRef, exile: &Exile) {
     let journey_name = settings::rule(host, Rule::DisplayTextOnRespawn).then(|| name.clone());
     journey::send(host, player, JourneySignal::Arrival { name: journey_name });
     eprintln!("[BMH] {name} respawned {} blocks from home", exile.distance);
-    player.play_sound(
-        host,
-        logic::RESPAWN_SOUND,
-        SoundSource::Players,
-        1.0,
-        logic::SOUND_PITCH,
-    );
-    if let Some((level, pos)) = player.level(host).zip(player.entity().position(host)) {
-        level.play_sound(
-            host,
-            logic::BELL_SOUND,
-            pos,
-            SoundSource::Players,
-            logic::BELL_VOLUME,
-            logic::SOUND_PITCH,
-        );
-    }
+    // The bell and the respawn sound are for the other players nearby (RespawnEffectHandler.java:67-92).
+    // `Player.playSound` skips the player: the journey on their own client plays both sounds.
+    let entity = player.entity();
+    entity.play_sound(host, logic::BELL_SOUND, logic::BELL_VOLUME, logic::SOUND_PITCH);
+    entity.play_sound(host, logic::RESPAWN_SOUND, logic::RESPAWN_VOLUME, logic::SOUND_PITCH);
     let deaths = player
         .stat(host, StatType::Custom, "minecraft:deaths")
         .unwrap_or(0);

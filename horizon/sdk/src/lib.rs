@@ -109,6 +109,7 @@ impl Hooks for Bmh {
     fn level_tick_post(&self, host: HostSide<'_>, event: &mut LevelTickPostEvent) {
         if let HostSide::Server(host) = host {
             respawn::on_level_tick(host, event.level);
+            journey::level_tick(host, event.level);
             combat::level_tick(host, event.level);
             if host.level("minecraft:overworld") == Some(event.level) {
                 amulet::award_points(host);
@@ -128,6 +129,14 @@ impl Hooks for Bmh {
         }
         combat::incoming_damage(event);
         Flow::Continue
+    }
+
+    fn inventory_move_item(
+        &self,
+        host: &dyn mod_api::Host,
+        event: &mut mod_api::InventoryMoveItemEvent<'_>,
+    ) -> Flow {
+        totem_placement::hopper_move(host, event)
     }
 
     fn validate_tickets(&self, _host: &mut dyn ServerHost, event: &mut ValidateTicketsEvent<'_>) {
@@ -155,6 +164,7 @@ impl Hooks for Bmh {
         _event: &mut mod_api::ClientTickPostEvent,
     ) {
         amulet::client::tick(host);
+        ritual::client_tick(host);
         settings::sync_page(host);
     }
 

@@ -3,9 +3,9 @@ use crate::logic::wire::{JOURNEY_CHANNEL, JourneySignal, RESPAWN_CHANNEL};
 use mod_api::client::hud_layout::PoseOp;
 use mod_api::text::TextContent;
 use mod_api::{
-    ClientHost, DrawContext, Flow, GuiDraw, Music, MusicEvent, PayloadId, PlayerRef, Registrar,
-    ScreenKeyPressedPreEvent, ScreenMouseButtonPressedPreEvent, ServerHost, SoundPlay, SoundSource,
-    Text, ToClient, ToServer, WorldEpoch,
+    ClientHost, DrawContext, Flow, GuiDraw, LevelRef, Music, MusicEvent, PayloadId, PlayerRef,
+    Registrar, ScreenKeyPressedPreEvent, ScreenMouseButtonPressedPreEvent, ServerHost, SoundPlay,
+    SoundSource, Text, ToClient, ToServer, WorldEpoch,
 };
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard};
@@ -20,7 +20,11 @@ struct Channels {
 }
 
 static CHANNELS: Mutex<Option<Channels>> = Mutex::new(None);
-static REQUESTS: Mutex<BTreeMap<u128, PlayerRef>> = Mutex::new(BTreeMap::new());
+/// The respawn requests, with the server ticks each one has waited.
+static REQUESTS: Mutex<BTreeMap<u128, (PlayerRef, u32)>> = Mutex::new(BTreeMap::new());
+/// A request that no level tick serves goes through at the end of the server tick after this
+/// many ticks, so that a dead player never stays on the black screen.
+const REQUEST_TICKS: u32 = 20;
 
 struct Client {
     journey: logic::Client,
@@ -93,7 +97,7 @@ pub(super) fn register(registrar: &mut dyn Registrar) {
             if request == PERFORM_RESPAWN
                 && let Ok(player) = context.player()
             {
-                lock(&REQUESTS).insert(player.uuid(), player);
+                lock(&REQUESTS).insert(player.uuid(), (player, 0));
             }
             Ok(())
         },
@@ -110,16 +114,60 @@ pub(super) fn send(host: &mut dyn ServerHost, player: PlayerRef, signal: Journey
     }
 }
 
+/// Respawns the players who wait in `level`, while that level is in place. Horizon's respawn
+/// takes the level in place for the player's own level. At the end of the server tick the first
+/// ticked level is in place again (the Overworld when it ticks), so a Nether anchor respawn made
+/// there put the player in the Overworld.
+pub(super) fn level_tick(host: &mut dyn ServerHost, level: LevelRef) {
+    let due: Vec<PlayerRef> = {
+        let mut requests = lock(&REQUESTS);
+        let due: Vec<u128> = requests
+            .iter()
+            .filter(|(_, (player, _))| player.level(host) == Some(level))
+            .map(|(&uuid, _)| uuid)
+            .collect();
+        due.iter()
+            .filter_map(|uuid| requests.remove(uuid))
+            .map(|(player, _)| player)
+            .collect()
+    };
+    for player in due {
+        respawn(host, player);
+    }
+}
+
+/// The requests that no level tick served: a player whose level could not be read, or one that
+/// waited too long.
 pub(super) fn server_tick(host: &mut dyn ServerHost) {
-    let requests = std::mem::take(&mut *lock(&REQUESTS));
-    for player in requests.into_values() {
-        // A dead player can be absent from the level's entity index.
-        // The respawn API checks the connected player's state itself.
-        if crate::respawn::awaiting_respawn(player.uuid())
-            && let Err(error) = player.respawn(host)
-        {
-            eprintln!("[BMH] Journey respawn request failed: {error:?}");
+    let late: Vec<PlayerRef> = {
+        let mut requests = lock(&REQUESTS);
+        for (_, waited) in requests.values_mut() {
+            *waited += 1;
         }
+        let late: Vec<u128> = requests
+            .iter()
+            .filter(|(_, (player, waited))| {
+                *waited >= REQUEST_TICKS || player.level(host).is_none()
+            })
+            .map(|(&uuid, _)| uuid)
+            .collect();
+        late.iter()
+            .filter_map(|uuid| requests.remove(uuid))
+            .map(|(player, _)| player)
+            .collect()
+    };
+    for player in late {
+        respawn(host, player);
+    }
+}
+
+fn respawn(host: &mut dyn ServerHost, player: PlayerRef) {
+    // A dead player can be absent from the level's entity index.
+    // The respawn API checks the connected player's state itself.
+    if crate::respawn::awaiting_respawn(player.uuid())
+        && let Err(error) = player.respawn(host)
+    {
+        eprintln!("[BMH] Journey respawn request failed: {error:?}");
     }
 }
 

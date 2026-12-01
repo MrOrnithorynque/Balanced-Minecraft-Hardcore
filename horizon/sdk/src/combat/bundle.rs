@@ -111,13 +111,12 @@ impl ItemPart for BundlePart {
     fn tooltip(&self, host: &dyn ClientHost, event: &mut TooltipEvent<'_>) {
         let weight = weight(host, event.stack, 0).unwrap_or_default();
         let used = eternal::bundle_fullness(weight);
-        let mut fullness = Text::translate(
-            eternal::KEY_BUNDLE_FULLNESS,
-            vec![
-                Text::literal(used.to_string()),
-                Text::literal(eternal::BUNDLE_MAX_WEIGHT.to_string()),
-            ],
-        );
+        // A vanilla key with arguments shows raw in an SDK tooltip, so fill its pattern here.
+        let mut fullness = Text::literal(eternal::bundle_fullness_text(
+            host.translate(eternal::KEY_BUNDLE_FULLNESS).as_deref(),
+            used,
+            eternal::BUNDLE_MAX_WEIGHT,
+        ));
         fullness.style.color = Some(format!("#{:06x}", tools::GRAY));
         let mut heavy = Text::translate(tools::KEY_HEAVY, vec![]);
         heavy.style.color = Some(format!("#{:06x}", tools::GOLD));

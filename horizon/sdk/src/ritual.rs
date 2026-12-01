@@ -1,10 +1,11 @@
 use crate::logic::{ids, moon as logic, totem};
 use mod_api::{
     AnvilUpdateEvent, ClientHost, Compound, Flow, GameMode, Hand, Host, HostSide, Identifier,
-    ItemDisplayContext, ItemPart, ItemStack, LivingDamagePostEvent, LivingEntityUseItemFinishEvent,
-    LivingEntityUseItemStartEvent, LivingEntityUseItemStopEvent, LivingEntityUseItemTickEvent,
-    PlayerRef, Registrar, RenderHandEvent, ServerHost, ServerTickEvent, ServerTickPhase,
-    SoundSource, StatType, Tag, Text, UseAnimation, UseAnimationEvent, UseDurationEvent,
+    ItemDecorationsEvent, ItemDisplayContext, ItemPart, ItemStack, LivingDamagePostEvent,
+    LivingEntityUseItemFinishEvent, LivingEntityUseItemStartEvent, LivingEntityUseItemStopEvent,
+    LivingEntityUseItemTickEvent, PlayerRef, Registrar, RenderHandEvent, ServerHost,
+    ServerTickEvent, ServerTickPhase, SoundSource, StatType, Tag, Text, UseAnimation,
+    UseAnimationEvent, UseDurationEvent,
 };
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard};
@@ -56,6 +57,51 @@ impl ItemPart for DormantTotem {
     fn use_animation(&self, _host: &dyn ClientHost, event: &mut UseAnimationEvent<'_>) {
         *event.animation = UseAnimation::Bow;
     }
+
+    /// The stack shimmers while a ritual charges it, in the hotbar and in menus too
+    /// (RitualGlow.java, the item's `isFoil`). The icon is drawn again on top with the glint.
+    fn item_decorations(&self, _host: &dyn ClientHost, event: &mut ItemDecorationsEvent<'_>) {
+        if lock_charging().as_ref() != Some(event.stack) {
+            return;
+        }
+        let glinting = with_glint(event.stack);
+        let _ = event.draw.item_stack(&glinting, [event.x, event.y], 16.0);
+    }
+}
+
+/// The stack the local player charges, read once per client tick: the item reads of the
+/// local player answer nothing while the GUI draws.
+static CHARGING: Mutex<Option<ItemStack>> = Mutex::new(None);
+
+fn lock_charging() -> MutexGuard<'static, Option<ItemStack>> {
+    CHARGING.lock().unwrap_or_else(|error| error.into_inner())
+}
+
+pub(super) fn client_tick(host: &dyn ClientHost) {
+    let charging = charging_stack(host);
+    *lock_charging() = charging;
+}
+
+/// The stack the local player charges in a ritual, as the client sees it.
+fn charging_stack(host: &dyn ClientHost) -> Option<ItemStack> {
+    let living = host
+        .local_player()
+        .and_then(|player| host.living(player.entity()))?;
+    // The client answers no use time here; a hand in use is enough.
+    let hand = living.used_item_hand(host)?;
+    living
+        .hand_item(host, hand)
+        .filter(|stack| is_ritual(host, stack))
+}
+
+/// A copy of `stack` that always draws the enchantment glint. It differs from the stack, so
+/// the decoration it draws does not draw it again.
+fn with_glint(stack: &ItemStack) -> ItemStack {
+    let mut glinting = stack.clone();
+    let mut glint = Compound::new();
+    glint.insert("minecraft:enchantment_glint_override".into(), Tag::Byte(1));
+    let _ = glinting.apply_components(&glint);
+    glinting
 }
 
 pub(super) fn register(registrar: &mut dyn Registrar) {
@@ -392,10 +438,7 @@ pub(super) fn render_hand(host: &dyn ClientHost, event: &mut RenderHandEvent<'_,
     event.draw.scale([logic::SCALE; 3]);
     event.draw.rotate_about([0.0, 1.0, 0.0], 180.0, [0.0; 3]);
     event.draw.set_light(FULL_BRIGHT);
-    let mut charging = stack.clone();
-    let mut glint = Compound::new();
-    glint.insert("minecraft:enchantment_glint_override".into(), Tag::Byte(1));
-    let _ = charging.apply_components(&glint);
+    let charging = with_glint(stack);
     let drawn = event.draw.item(
         &charging,
         ItemDisplayContext::Fixed,
