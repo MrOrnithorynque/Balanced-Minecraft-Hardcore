@@ -96,8 +96,9 @@ final class EternalWearTest implements SelfTest.Test {
                     && damage[1] < 0.6f * damage[0], "fresh " + damage[0] + ", worn " + damage[1]);
             x.fallDistance = 0;
             x.setOnGround(true);
+            float full = g3.getHealth();
             x.attack(g3);
-            damage[2] = g3.getMaxHealth() - g3.getHealth();
+            damage[2] = full - g3.getHealth();
             ctx.later(30, () -> {
                 ServerPlayer air = ctx.live(axe);
                 air.fallDistance = 10;
