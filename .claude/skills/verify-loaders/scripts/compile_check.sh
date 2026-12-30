@@ -76,19 +76,22 @@ lib() { # <group> <artifact> <pins file> <minecraft version>
     | awk -F/ '{ print $NF "\t" $0 }' | sort -V | tail -1 | cut -f2
 }
 # The MockPlayers copy for a Minecraft version (the signatures of placeNewPlayer and ServerPlayer change at 1.20.2 and
-# 1.20.5, and 26.1 renames or moves most of what the tests call). Keep it the same as the case in selftest.sh.
+# 1.20.5, 26.1 renames or moves most of what the tests call, and 26.4 moves some of it again). Keep it the same as the
+# case in selftest.sh.
 mock_variant() {
   case "$1" in
     1.20|1.20.1) echo 1.20.1 ;;
     1.20.*) echo 1.20.4 ;;
-    26.*) echo 26.1 ;;
+    26.[123]|26.[123].*) echo 26.1 ;;
+    26.*) echo 26.4 ;;
     *) echo 1.21.1 ;;
   esac
 }
 # The ClientCompat copy of the client hooks for a Minecraft version. Keep it the same as client_variant in lib.sh.
 client_variant() {
   case "$1" in
-    26.*) echo 26.1 ;;
+    26.[123]|26.[123].*) echo 26.1 ;;
+    26.*) echo 26.4 ;;
     *) echo 1.21.1 ;;
   esac
 }

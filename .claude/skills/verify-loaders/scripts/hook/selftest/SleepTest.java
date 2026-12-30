@@ -4,7 +4,6 @@ import github.mrornithorynque.bmh.utilities.BMHGameRules;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.level.block.Blocks;
 
 /**
  * foodAndHealthRegenOnWakeUp (SleepHandler). Waking up trades food for health by tiers. A well fed player at full
@@ -45,7 +44,7 @@ final class SleepTest implements SelfTest.Test {
     private static ServerPlayer wake(SelfTest.Ctx ctx, String label, int dx, int food, float health) {
         ServerPlayer player = ctx.player("bmh-sleep-" + dx, dx, 0);
         BlockPos bed = player.blockPosition();
-        ctx.level.setBlockAndUpdate(bed, Blocks.RED_BED.defaultBlockState());
+        ctx.level.setBlockAndUpdate(bed, MockPlayers.redBed().defaultBlockState());
         player.getFoodData().setFoodLevel(food);
         player.setHealth(health);
         player.startSleeping(bed);
