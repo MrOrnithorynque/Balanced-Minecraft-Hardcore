@@ -204,7 +204,9 @@ public final class MockPlayers {
 
     /** A husk without AI, added to the level: an Enemy that the Eternal Sword's echo can pick, and that hits back at no one. */
     public static LivingEntity husk(ServerLevel level, double x, double y, double z) {
-        Husk husk = net.minecraft.world.entity.EntityTypes.HUSK.create(level, EntitySpawnReason.COMMAND);
+        // 26.2 makes no monster in Peaceful unless the request ignores that check.
+        Husk husk = net.minecraft.world.entity.EntityTypes.HUSK.create(level,
+                new net.minecraft.world.entity.EntitySpawnRequest(EntitySpawnReason.COMMAND, true));
         husk.snapTo(x, y, z, 0, 0);
         husk.setNoAi(true);
         level.addFreshEntity(husk);

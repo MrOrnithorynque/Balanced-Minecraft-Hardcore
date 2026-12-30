@@ -102,13 +102,16 @@ final class EternalWearTest implements SelfTest.Test {
                 ServerPlayer air = ctx.live(axe);
                 air.fallDistance = 10;
                 air.setOnGround(false);
+                // Only the health this hit takes: the golem can lose health before it.
+                float before = g4.getHealth();
                 air.attack(g4);
-                damage[3] = g4.getMaxHealth() - g4.getHealth();
+                damage[3] = before - g4.getHealth();
                 // A critical hit (x1.5) still lands; the smash (about x2.26 more) does not.
                 // The axe must still be in the hand: a broken axe would also "not smash".
                 ctx.check("a worn-out axe does not smash (< 2x)", air.getMainHandItem().is(ItemInit.ETERNAL_AXE.get())
                         && damage[2] > 0 && damage[3] > damage[2] && damage[3] < 2.0f * damage[2],
-                        "hand " + air.getMainHandItem() + ", standing " + damage[2] + ", falling " + damage[3]);
+                        "hand " + air.getMainHandItem() + ", standing " + damage[2] + ", falling " + damage[3]
+                                + ", health before the falling hit " + before);
                 ctx.check("a worn-out axe does not soften the fall", air.fallDistance == 10f, "fallDistance " + air.fallDistance);
                 g1.discard();
                 g2.discard();
