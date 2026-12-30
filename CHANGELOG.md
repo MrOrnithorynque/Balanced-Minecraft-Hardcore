@@ -4,6 +4,10 @@ All notable changes to Balanced Minecraft Hardcore. One list for every Minecraft
 
 ## [Unreleased]
 
+### Added
+
+- BMH is now available for Minecraft 26.2 and 26.3, on Forge, Fabric and NeoForge.
+
 ## [1.10.0] - 2026-12-30
 
 Coming home after an exile now has a moment of its own, and BMH has an advancement tab.
