@@ -53,7 +53,39 @@ the mock husk was not made in Peaceful, and the worn-out axe check counted healt
 
 Not verified:
 - The bot checks: minecraft-data has no 26.2 data.
-- The jars on production servers (`prod_server.sh`).
-- The upgrade of a 26.1 world (`cross_upgrade.sh` needs the bots).
 - A server and a client that send real packets over a network, and two players.
 - Looks and feel by a person. An agent looked at one screenshot each of the sky, the sword and the ritual.
+
+## Release checks (2026-12-30)
+
+### Production servers (`prod_server.sh`)
+
+The release jar of each loader, alone in `mods/` (with Fabric API on Fabric), on a server from the official installer.
+There is no bot data for 26.2, so this is a boot only: the server starts, the mixins apply, BMH loads.
+
+| Forge | NeoForge | Fabric |
+|---|---|---|
+| up, 0 mixin errors | up, 0 mixin errors | up, 0 mixin errors |
+
+### A 26.1.2 world opens on 26.2
+
+Self-test based, no bots, on Gradle dev servers. The old mod makes a world: the released 1.9.0 (tag
+`mc-26.1.2-v1.9.0`) and the 1.10.0 release commit (2e48c29). Each world then opens on 26.2 with the same loader.
+
+The old world holds 15 stacks (inventory, ender chest, chest, ground), two amulet points (z = 0 and an accent),
+changed vanilla and BMH game rules, a death statistic, a position and, from 1.10.0, a homecoming record and the
+advancements. The new server compares all of it, then uses it: `/bmh` renames a point, the amulet reads the stars,
+the anvil wakes the totem, the sword hits, the Totem of Eternity saves, a distant respawn keeps the Eternal Items.
+
+| Loader | old world made | from 1.9.0 | from 1.10.0 | control: fresh world |
+|---|---|---|---|---|
+| Forge | 5/5, 5/5 | 37/38 | 37/38 | 8/38 |
+| Fabric | 5/5, 5/5 | 37/38 | 37/38 | 8/38 |
+| NeoForge | 5/5, 5/5 | 37/38 | 37/38 | 8/38 |
+
+The one failed check is a bug of the test, not of the mod: the snapshot has 28 keys and the test asked for 30.
+The control opens a fresh world with only the snapshot of the old one. Every check on carried state fails there. The
+checks that still pass are true on any new world (default rules, a new respawn).
+
+Not covered: an upgrade on production servers, worlds from 26.1 and 26.1.1, a player in the Nether or the End, two
+players, and a move from 26.2 to 26.3.
