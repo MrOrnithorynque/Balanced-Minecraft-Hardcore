@@ -113,52 +113,52 @@ Legacy minecraft bundle implementation.
 
 ## FAQ
 
-#### What happens to my items when I die?
+### What happens to my items when I die?
 
 Eternal Items stay with you. Everything else drops where you died, as in vanilla. Eternal Items inside a shulker box, a normal bundle or a modded backpack are not protected.
 
-#### Does `keepInventory` still work?
+### Does `keepInventory` still work?
 
 Yes. You keep everything, but you still wake up far away, and the Eternal tools still lose 7% of their durability.
 
-#### How far do I wake up?
+### How far do I wake up?
 
 With the default config, about 11,000 to 60,000 blocks from your bed or respawn anchor, or from the world spawn if you have none. A harder difficulty and more Eternal Items mean farther. If you respawn in the Nether, with a respawn anchor, the distance is 8 times smaller.
 
-#### I cannot see my coordinates. How do I get them back?
+### I cannot see my coordinates. How do I get them back?
 
 BMH hides them in Survival. Two game rules must both be `false`. Set them in this order:
 
 1. `/gamerule removeCoordinatesInSurvival false`
 2. `/gamerule reducedDebugInfo false`
 
-While the first rule is `true`, BMH sets the second one to `true` again. The commands need cheats or operator rights. On Minecraft 26.1, the two rules are `bmh:remove_coordinates_in_survival` and `reduced_debug_info`.
+While the first rule is `true`, BMH sets the second one to `true` again. The commands need cheats or operator rights. On Minecraft 26.1 and later, the two rules are `bmh:remove_coordinates_in_survival` and `reduced_debug_info`.
 
-#### I lost my Navigator's Amulet. Are my points gone?
+### I lost my Navigator's Amulet. Are my points gone?
 
 No. Your points are saved with your player. Craft a new amulet.
 
-#### Can I use a gravestone mod?
+### Can I use a gravestone mod?
 
 Yes, it goes well with BMH: your grave waits far away, and the trip back is yours to make. It should hold your normal items only.
 
-#### Can I use a waypoint or minimap mod?
+### Can I use a waypoint or minimap mod?
 
 Yes, but it takes away some of the point of BMH: coordinates and a death marker make the way back easy.
 
-#### What are good ways to travel back?
+### What are good ways to travel back?
 
 Mods that make long distances something you build, such as Create with its trains, or Create Aeronautics (NeoForge 1.21.1) with its airships.
 
-#### Can I turn features off?
+### Can I turn features off?
 
 Yes, most of them, with the game rules below.
 
-#### Can I add BMH to an existing world?
+### Can I add BMH to an existing world?
 
 Yes. If you remove it later, its items disappear.
 
-#### Can I play in Hardcore?
+### Can I play in Hardcore?
 
 Yes. Hardcore has no respawn, so there is no journey back: after your death, you can only watch as a spectator. The rest still changes the game: the Eternal Items, a Totem of Undying without Fire Resistance, and the Navigator's Amulet. With the game rule `removeCoordinatesInSurvival` on, you also have to find your way without coordinates. Hardcore with your coordinates always on screen is a bit too easy, and BMH balances that.
 
@@ -177,4 +177,4 @@ Most of the features are not actives when in creative mod.
 
 ## Loaders
 
-Available for Forge and Fabric (Fabric needs [Fabric API](https://modrinth.com/mod/fabric-api)), from Minecraft 1.20 to 1.20.4, 1.21.1, and 26.1 to 26.1.2. NeoForge: 1.20.1 (the Forge version), 1.20.4, 1.21.1 and 26.1 to 26.1.2.
+Available for Forge and Fabric (Fabric needs [Fabric API](https://modrinth.com/mod/fabric-api)), from Minecraft 1.20 to 1.20.4, 1.21.1, 26.1 to 26.1.2, and 26.4 to 26.4.1. NeoForge: 1.20.1 (the Forge version), 1.20.4, 1.21.1, 26.1 to 26.1.2 and 26.4 to 26.4.1 (NeoForge for 26.4 is in beta).

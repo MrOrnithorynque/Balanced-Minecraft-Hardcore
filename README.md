@@ -167,7 +167,7 @@ BMH hides them in Survival. Two game rules must both be `false`. Set them in thi
 1. `/gamerule removeCoordinatesInSurvival false`
 2. `/gamerule reducedDebugInfo false`
 
-While the first rule is `true`, BMH sets the second one to `true` again. The commands need cheats or operator rights. On Minecraft 26.1, the two rules are `bmh:remove_coordinates_in_survival` and `reduced_debug_info`.
+While the first rule is `true`, BMH sets the second one to `true` again. The commands need cheats or operator rights. On Minecraft 26.1 and later, the two rules are `bmh:remove_coordinates_in_survival` and `reduced_debug_info`.
 
 ### I lost my Navigator's Amulet. Are my points gone?
 
@@ -212,4 +212,4 @@ Most of the features are not actives when in creative mod.
 
 ## Loaders
 
-Available for Forge and Fabric (Fabric needs [Fabric API](https://modrinth.com/mod/fabric-api)), from Minecraft 1.20 to 1.20.4, 1.21.1, and 26.1 to 26.1.2. NeoForge: 1.20.1 (the Forge version), 1.20.4, 1.21.1 and 26.1 to 26.1.2.
+Available for Forge and Fabric (Fabric needs [Fabric API](https://modrinth.com/mod/fabric-api)), from Minecraft 1.20 to 1.20.4, 1.21.1, 26.1 to 26.1.2, and 26.4 to 26.4.1. NeoForge: 1.20.1 (the Forge version), 1.20.4, 1.21.1, 26.1 to 26.1.2 and 26.4 to 26.4.1 (NeoForge for 26.4 is in beta).
