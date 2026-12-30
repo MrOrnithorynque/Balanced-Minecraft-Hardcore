@@ -146,7 +146,7 @@ fresh_tree() {
 write_server_properties() {
   local run=$1; shift
   mkdir -p "$run"; echo "eula=true" > "$run/eula.txt"
-  printf '%s\n' "server-port=$PORT" server-ip=127.0.0.1 online-mode=false enforce-secure-profile=false enable-rcon=true "rcon.port=$RPORT" \
+  printf '%s\n' "server-port=$PORT" server-ip=127.0.0.1 online-mode=false white-list=false enforce-secure-profile=false enable-rcon=true "rcon.port=$RPORT" \
     rcon.password=bmh level-type=flat gamemode=survival difficulty=peaceful spawn-protection=0 view-distance=6 \
     simulation-distance=4 max-tick-time=-1 "$@" > "$run/server.properties"
 }

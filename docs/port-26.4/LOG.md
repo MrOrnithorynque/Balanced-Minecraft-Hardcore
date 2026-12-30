@@ -71,15 +71,25 @@ Three agents, one log each in this folder.
 
 Seen, not from this port: no mod icon in Mod Menu (Fabric); a worn-out axe still shows the full attack damage line.
 
+## Step 6: world from 1.9.0, real multiplayer, one bug (2026-12-30)
+
+- `agent-upgrade190.md`: a world made with the tag `mc-26.1.2-v1.9.0` opens on 26.4.1 with nothing lost, 36/36 on the three
+  loaders. On first join, such a player completes 7 BMH advancements at once, because they already hold the items.
+- `agent-network.md`: a real client on a dedicated server, per loader: no multiplayer-only breakage.
+- Bug found there, present in the released versions: `/give` of an Eternal Item left the fake item of its animation on
+  the ground for ever. `G_ItemEntityMixin` gave it an unlimited lifetime. Fixed on this branch only; `GroundItemTest`
+  had hidden it (it used `makeFakeItem` to age items). Red 255/256 before the fix, green 256/256 on the three loaders after.
+
 ## Not verified
 
-- A real network connection between a client and a dedicated server on 26.4.1 with play actions (no bot). Mock players skip packet encoding and the reach checks.
-- A world made with the published 1.9.0 jar (the old side was the current `mc-26.1`).
+- Two players at once, a server far away (latency), `online-mode=true`.
+- The published 1.9.0 jar itself (the old side was built from its tag).
 - The verify hook changes to the 1.x copies were not compiled.
 - Looks and feel judged by a human.
 
 ## Left for the release
 
+- Port the `/give` fix of `G_ItemEntityMixin` to every branch.
 - Port `.claude/` and `CHANGELOG.md` to every other branch, and compile the hooks there. The new self-tests need helpers in the four other `MockPlayers` copies.
 - Bump `mod_version` to 1.10.0, push `mc-26.4`, tag `mc-26.4.1-v1.10.0`, publish.
 - Existing bug, not from this port: `totem_of_eternity.png.mcmeta` has the key `frame`, vanilla reads `frames`.

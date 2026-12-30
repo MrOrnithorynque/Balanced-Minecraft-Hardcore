@@ -47,7 +47,11 @@ public abstract class G_ItemEntityMixin {
 
         ItemEntity itemEntity = (ItemEntity) (Object) this;
 
-        if (!itemEntity.level().isClientSide() && itemEntity.getItem().getItem() instanceof IEternalItem) {
+        // The fake item of /give starts at age 5999 and must disappear on its first tick. An unlimited lifetime
+        // would leave it on the ground for ever, and nobody can pick it up.
+        boolean fake = itemEntity.getAge() == 5999 && itemEntity.hasPickUpDelay();
+
+        if (!itemEntity.level().isClientSide() && !fake && itemEntity.getItem().getItem() instanceof IEternalItem) {
             itemEntity.setUnlimitedLifetime();
         }
     }
