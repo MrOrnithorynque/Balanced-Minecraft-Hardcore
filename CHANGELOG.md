@@ -6,8 +6,9 @@ All notable changes to Balanced Minecraft Hardcore. One list for every Minecraft
 
 - Horizon builds use the current native SDK and install from one `.hmod` file.
 
-### Horizon 26.3
+### Horizon 26.4.1
 
+- BMH runs on the current Horizon Nightly, with Minecraft 26.4.1. Horizon 26.3 is no longer supported.
 - A Totem of Eternity saves you from any carried slot. It becomes dormant in that slot. A Totem of Undying in your hand still saves you first.
 - Placing a second Totem of Eternity in the same chest, vehicle or other standard storage fails immediately.
 - Eternal tools keep the Curse of Vanishing after death. Survival deaths also apply wear when Keep Inventory is enabled.

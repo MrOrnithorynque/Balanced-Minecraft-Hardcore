@@ -1,8 +1,22 @@
 # Horizon SDK package
 
 The SDK package uses native Horizon hooks and the same item IDs and resources as the original port.
-It targets Minecraft 26.3 and Horizon Nightly `2b77287de099c9316278ba7ac4d83590fdb7ef30`.
+It targets Minecraft 26.4.1 and Horizon Nightly `fbf1ec3bd1fa6b7749fb4e9c66f58f94a2e6c5b6`.
 The manifest in `horizon/sdk/horizon-mod.toml` contains the build pins.
+
+## Quick start on macOS
+
+The scripts in `horizon/tools/sdk/` do every step. They keep their files in `~/.bmh-horizon`.
+The variable `BMH_HORIZON_CACHE` changes that folder. Do not use `~/Library/Caches`: macOS can delete its files.
+
+| Command (from the repository root) | Result |
+|---|---|
+| `bash horizon/tools/sdk/setup.sh` | The full toolchain from zero. It needs `gh`, `python3`, `rustup` and about 6 GB. |
+| `bash horizon/tools/sdk/gates.sh` | The unit tests and the checked package. |
+| `bash horizon/tools/sdk/native_build.sh` | The build of BMH in the game. |
+| `bash horizon/tools/sdk/play.sh` | The game in a window, with sound. |
+| `bash horizon/tools/sdk/client.sh start` | A test client without a window. |
+| `bash horizon/tools/sdk/sound_check.sh <new folder>` | Recordings that prove the game makes sound. |
 
 ## Build the package
 
@@ -12,7 +26,7 @@ Use `cargo-horizon-mod` from the pinned Horizon build and Rust 1.99.1.
 python3 horizon/tools/package-sdk.py --checker /path/to/cargo-horizon-mod
 ```
 
-This writes `horizon/build/bmh-1.9.0-horizon-26.3.hmod`.
+This writes `horizon/build/bmh-1.9.0-horizon-26.4.1.hmod`.
 It copies the shared Rust logic, assets, and data into a temporary project.
 The Horizon tool checks the package before the script installs it in the output folder.
 
@@ -21,7 +35,7 @@ For a development build, stage the same project in a new folder and build it wit
 ```sh
 python3 horizon/tools/package-sdk.py --stage /path/to/bmh-sdk-project
 horizon-launcher native-build /path/to/bmh-sdk-project \
-  --version nightly-2026-11-22-2b77287 --trust-native-code
+  --version nightly-2026-12-29-fbf1ec3 --trust-native-code
 ```
 
 Prepare the pinned Nightly's resources before the native build.
@@ -35,9 +49,9 @@ Give the test script the launcher's staged version folder and the prepared resou
 ```sh
 python3 horizon/tools/test-dedicated.py --multiplayer \
   --launcher /path/to/horizon-launcher \
-  --bin-dir /path/to/launcher/versions/native-2b77287-BUILD \
-  --resources /path/to/prepared/resources/26.3 \
-  --package horizon/build/bmh-1.9.0-horizon-26.3.hmod \
+  --bin-dir /path/to/launcher/versions/native-fbf1ec3-BUILD \
+  --resources /path/to/prepared/resources/26.4.1 \
+  --package horizon/build/bmh-1.9.0-horizon-26.4.1.hmod \
   --out horizon/build/test-results
 ```
 
@@ -47,7 +61,7 @@ It writes the server and client logs and the result of each check.
 
 ## Current differences
 
-- The SDK checks container clicks and quick moves. Hopper and dropper transfers can bypass the menu slot rule.
+- A hopper cannot put a second Totem of Eternity in a container. A dropper can, and the mod puts the totem back in the dropper in the same tick. A hopper into a chest minecart or a chest boat is not checked.
 - A pocket save uses Horizon's vanilla totem sprite during the activation animation.
 - The journey draws over the death screen and the HUD. Horizon's file loading and resource reload overlays use a different hook.
 - The compass uses the local player's view. The constellation uses one color per triangle.
