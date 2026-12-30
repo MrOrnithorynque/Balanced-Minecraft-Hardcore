@@ -26,6 +26,7 @@ public class EternalItemHandler {
 
         Player player = serverPlayer;
 
+        KeepItemAfterDeath.onPlayerTick(serverPlayer);
         TotemOfEternityHandler.dropExtraTotems(serverPlayer);
 
         if (!ruleApplies(serverPlayer))
