@@ -21,7 +21,8 @@ public class BalancedMcHardcoreNeoForge {
 
         LOGGER.info("[BalancedMcHardcoreMain] Loading...");
 
-        container.registerConfig(ModConfig.Type.COMMON, NeoForgeConfig.SPEC);
+        // NeoForge 26.3 renames COMMON to LOCAL. The file keeps its old name, so a player keeps their settings.
+        container.registerConfig(ModConfig.Type.LOCAL, NeoForgeConfig.SPEC, "bmh-common.toml");
 
         BalancedMcHardcore.init();
         NeoForgePlatformHelper.registerAll(modEventBus);
