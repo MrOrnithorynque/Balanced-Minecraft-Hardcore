@@ -5,8 +5,6 @@ import java.util.Map;
 import java.util.UUID;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
@@ -14,6 +12,8 @@ import github.mrornithorynque.bmh.items.NavigatorAmuletItem;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -44,13 +44,13 @@ public class AmuletPointCommand {
 
         dispatcher.register(Commands.literal("bmh").then(Commands.literal("point")
                 .then(Commands.literal("save").then(Commands.argument("pos", BlockPosArgument.blockPos())
-                        .then(Commands.argument("name", StringArgumentType.greedyString())
+                        .then(Commands.argument("name", StringArgument.greedyString())
                                 .executes(AmuletPointCommand::save))))
                 .then(Commands.literal("remove").then(Commands.argument("pos", BlockPosArgument.blockPos())
                         .executes(AmuletPointCommand::remove)))
-                .then(Commands.literal("delete").then(Commands.argument("x", IntegerArgumentType.integer())
-                        .then(Commands.argument("y", IntegerArgumentType.integer())
-                                .then(Commands.argument("z", IntegerArgumentType.integer())
+                .then(Commands.literal("delete").then(Commands.argument("x", IntegerArgument.integer())
+                        .then(Commands.argument("y", IntegerArgument.integer())
+                                .then(Commands.argument("z", IntegerArgument.integer())
                                         .executes(AmuletPointCommand::delete)))))));
     }
 
@@ -62,8 +62,8 @@ public class AmuletPointCommand {
     private static int delete(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
 
         ServerPlayer player = context.getSource().getPlayerOrException();
-        BlockPos pos = new BlockPos(IntegerArgumentType.getInteger(context, "x"), IntegerArgumentType.getInteger(context, "y"),
-                IntegerArgumentType.getInteger(context, "z"));
+        BlockPos pos = new BlockPos(IntegerArgument.getInteger(context, "x"), IntegerArgument.getInteger(context, "y"),
+                IntegerArgument.getInteger(context, "z"));
 
         if (!holdsAmulet(player)) {
             player.sendOverlayMessage(Component.translatable("bmh.point.no_amulet"));
@@ -103,7 +103,7 @@ public class AmuletPointCommand {
             return 0;
         }
 
-        String name = AmuletPoints.cleanName(StringArgumentType.getString(context, "name"));
+        String name = AmuletPoints.cleanName(StringArgument.getString(context, "name"));
 
         if (name.isEmpty()) {
             player.sendOverlayMessage(Component.translatable("bmh.point.no_name"));

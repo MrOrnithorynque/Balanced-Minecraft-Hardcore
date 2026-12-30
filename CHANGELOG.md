@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Balanced Minecraft Hardcore. One list for every Minecraft version: each release ships the same changes for 1.20 to 26.1.
+All notable changes to Balanced Minecraft Hardcore. One list for every Minecraft version: each release ships the same changes for 1.20 to 26.4.
 
 ## [Unreleased]
 
