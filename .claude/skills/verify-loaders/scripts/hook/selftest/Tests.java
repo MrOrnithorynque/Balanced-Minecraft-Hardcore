@@ -17,7 +17,8 @@ final class Tests {
             new AxeSmashTest(),
             new MenuTest(),
             new EternalWearTest(),
-            new AdvancementTest());
+            new AdvancementTest(),
+            new GiveTest());
 
     private Tests() {
     }
