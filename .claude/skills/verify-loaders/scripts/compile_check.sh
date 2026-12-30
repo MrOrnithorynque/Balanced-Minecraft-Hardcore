@@ -82,7 +82,8 @@ mock_variant() {
   case "$1" in
     1.20|1.20.1) echo 1.20.1 ;;
     1.20.*) echo 1.20.4 ;;
-    26.[123]|26.[123].*) echo 26.1 ;;
+    26.1|26.1.*) echo 26.1 ;;
+    26.[23]|26.[23].*) echo 26.2 ;;
     26.*) echo 26.4 ;;
     *) echo 1.21.1 ;;
   esac
@@ -90,7 +91,8 @@ mock_variant() {
 # The ClientCompat copy of the client hooks for a Minecraft version. Keep it the same as client_variant in lib.sh.
 client_variant() {
   case "$1" in
-    26.[123]|26.[123].*) echo 26.1 ;;
+    26.1|26.1.*) echo 26.1 ;;
+    26.[23]|26.[23].*) echo 26.2 ;;
     26.*) echo 26.4 ;;
     *) echo 1.21.1 ;;
   esac
