@@ -232,6 +232,9 @@ public class RespawnPositionHandler {
             }
         }
 
+        // After a server restart, the Eternal Items of this death are in the kept list, not in the inventory.
+        eternalItemCount += ((KeepItemAfterDeath.Holder) serverPlayer).bmh$getKeptItems().size();
+
         easyLife += eternalItemCount;
         easyLife += serverPlayer.level().getDifficulty().getId();
         easyLife = Math.min(easyLife, MAX_EASY_LIFE);

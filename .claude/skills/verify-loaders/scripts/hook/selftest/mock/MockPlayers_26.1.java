@@ -17,6 +17,9 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.NameAndId;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.world.item.ItemStack;
@@ -62,11 +65,26 @@ public final class MockPlayers {
     }
 
     public static ServerPlayer place(MinecraftServer server, ServerLevel level, String name) {
-        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
+        return join(server, level, new GameProfile(UUID.randomUUID(), name));
+    }
+
+    /** The player leaves and joins again: the new ServerPlayer has only what the server saved. */
+    public static ServerPlayer rejoin(MinecraftServer server, ServerPlayer player) {
+        ServerLevel level = (ServerLevel) player.level();
+        GameProfile profile = player.getGameProfile();
+        server.getPlayerList().remove(player);
+        return join(server, level, profile);
+    }
+
+    private static ServerPlayer join(MinecraftServer server, ServerLevel level, GameProfile profile) {
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
         ServerPlayer player = new ServerPlayer(server, level, cookie.gameProfile(), cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         EmbeddedChannel channel = new EmbeddedChannel(connection);
         CHANNELS.put(player.getUUID(), channel);
+        // Since 26.1, placeNewPlayer does not read the saved player: PrepareSpawnTask does it before, like this.
+        server.getPlayerList().loadPlayerData(new NameAndId(profile)).ifPresent(tag -> player.load(
+                TagValueInput.create(ProblemReporter.DISCARDING, server.registryAccess(), tag)));
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         clientLoaded(player);
         return player;

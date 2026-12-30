@@ -51,7 +51,19 @@ public final class MockPlayers {
     }
 
     public static ServerPlayer place(MinecraftServer server, ServerLevel level, String name) {
-        ServerPlayer player = new ServerPlayer(server, level, new GameProfile(UUID.randomUUID(), name));
+        return join(server, level, new GameProfile(UUID.randomUUID(), name));
+    }
+
+    /** The player leaves and joins again: the new ServerPlayer has only what the server saved. */
+    public static ServerPlayer rejoin(MinecraftServer server, ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        GameProfile profile = player.getGameProfile();
+        server.getPlayerList().remove(player);
+        return join(server, level, profile);
+    }
+
+    private static ServerPlayer join(MinecraftServer server, ServerLevel level, GameProfile profile) {
+        ServerPlayer player = new ServerPlayer(server, level, profile);
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         EmbeddedChannel channel = new EmbeddedChannel(connection);
         CHANNELS.put(player.getUUID(), channel);
