@@ -4,10 +4,6 @@ All notable changes to Balanced Minecraft Hardcore. One list for every Minecraft
 
 ## [Unreleased]
 
-### Added
-
-- BMH is now available for Minecraft 26.2 and 26.3, on Forge, Fabric and NeoForge.
-
 ## [1.10.0] - 2026-12-30
 
 Coming home after an exile now has a moment of its own, and BMH has an advancement tab.
@@ -16,7 +12,7 @@ Coming home after an exile now has a moment of its own, and BMH has an advanceme
 
 ### Added
 
-- BMH is now available for Minecraft 26.4 and 26.4.1, on Forge, Fabric and NeoForge. NeoForge for 26.4 is still in beta.
+- BMH is now available for Minecraft 26.2, 26.3, 26.4 and 26.4.1, on Forge, Fabric and NeoForge. NeoForge for 26.4 is still in beta.
 - When you get back home after a distant respawn, a title tells you how many blocks and nights you were away, and the bell rings. Home is your respawn bed or anchor, or the world spawn if you have none. A point of your Navigator's Amulet that you named before you died also counts. You must come within 24 blocks of it.
 - BMH now has an advancement tab, Balanced Hardcore, with three branches: your journey after a death, the Eternal Items and the Navigator's Amulet. It shows the way from the Hollow Totem to the moon ritual. It gives no reward. One advancement stays hidden until you earn it.
 
