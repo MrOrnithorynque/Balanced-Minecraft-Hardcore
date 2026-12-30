@@ -24,6 +24,7 @@ Coming home after an exile now has a moment of its own, and BMH has an advanceme
 
 ### Fixed
 
+- You no longer lose your Eternal Items when you leave the game, or when the server stops, while you are on the death screen. They are now saved with your player. In single player, they can no longer move to another world. If another mod cancels your death, you now get them back at once.
 - A distant respawn no longer freezes the game while the new place generates. The server now prepares the place from the moment you die, and the journey screen waits until it is ready. This matters most in modpacks with a slow world generator, where the freeze could last almost a minute. If the place is not ready after 2 minutes, you respawn at your normal spawn point.
 - On Minecraft 26.1, the Eternal Bundle tooltip shows how full the bundle is again (for example 12/64). Before, it showed the raw text `item.minecraft.bundle.fullness`.
 
