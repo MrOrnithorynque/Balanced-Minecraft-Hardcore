@@ -36,7 +36,7 @@ public final class RitualParticles {
         Minecraft minecraft = Minecraft.getInstance();
         boolean firstPerson = player == minecraft.player && minecraft.options.getCameraType().isFirstPerson();
         Vec3 totem = firstPerson ? RitualHandRenderer.totemPosition(player) : MoonRitualHandler.raisedTotemPosition(player);
-        Vec3 away = totem.subtract(minecraft.gameRenderer.getMainCamera().position()).normalize();
+        Vec3 away = totem.subtract(minecraft.gameRenderer.mainCamera().position()).normalize();
         RandomSource random = player.getRandom();
 
         for (int i = 0; i < PER_TICK; i++) {

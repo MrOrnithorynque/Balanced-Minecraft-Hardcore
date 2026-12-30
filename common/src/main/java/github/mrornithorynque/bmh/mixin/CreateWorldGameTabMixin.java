@@ -27,8 +27,8 @@ public abstract class CreateWorldGameTabMixin extends GridLayoutTab {
     private static final Component BALANCED_HARDCORE_INFO = Component.translatable("bmh.createWorld.balancedHardcore.info");
 
     // Never called: Mixin only needs it to compile against GridLayoutTab.
-    private CreateWorldGameTabMixin(Component title) {
-        super(title);
+    private CreateWorldGameTabMixin() {
+        super();
     }
 
     @Inject(method = "<init>", at = @At("TAIL"))

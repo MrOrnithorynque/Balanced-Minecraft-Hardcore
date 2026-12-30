@@ -12,6 +12,7 @@ OLD=$1; NEW=$2; MCV=$3; L=$4; LABEL=$5
 SCRIPTS=$(cd "$(dirname "$0")" && pwd)
 BMH_PORT=${BMH_UPGRADE_PORT:-25619}   # lib.sh reads BMH_PORT
 . "$SCRIPTS/lib.sh"
+has_bot_data "$MCV" || { echo "upgrade test skipped: $(no_bot_word "$MCV")"; exit 2; }
 need_bots
 JH=$(jdk_for "$MCV") || exit 2
 OUT=$OUTROOT/upgrade-$LABEL; mkdir -p "$OUT"

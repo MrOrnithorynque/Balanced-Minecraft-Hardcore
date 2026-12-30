@@ -57,9 +57,14 @@ jdk_for() { # <minecraft version> -> a JDK home; fails when it has no java (call
 }
 
 # The ClientCompat copy of the client hooks (hook/compat/ClientCompat_<variant>.java): what SmokeClient and JourneySmoke
-# call that differs between Minecraft versions. One copy serves 1.20 to 1.21.1, one serves 26.x. The server self-tests
-# have their own switch, the MockPlayers copy (see mock_variant in compile_check.sh).
-client_variant() { case "$1" in 26.*) echo 26.1 ;; *) echo 1.21.1 ;; esac; }
+# call that differs between Minecraft versions. One copy serves 1.20 to 1.21.1, one serves 26.1 to 26.3, one serves 26.4
+# and later. The server self-tests have their own switch, the MockPlayers copy (see mock_variant in compile_check.sh).
+client_variant() { case "$1" in 26.[123]|26.[123].*) echo 26.1 ;; 26.*) echo 26.4 ;; *) echo 1.21.1 ;; esac; }
+
+# True when the bots can join this version. The minecraft-data of the bots has no 26.x data after 26.1, so a bot cannot
+# join 26.2 or later (26.4.1 speaks protocol 779). The scripts then skip the bot cells and say so.
+has_bot_data() { case "$1" in 26.1|26.1.*) return 0 ;; 26.*) return 1 ;; *) return 0 ;; esac; }
+no_bot_word() { echo "no bot data for $(echo "$1" | cut -d. -f1,2)"; }
 
 # The version a bot announces to mineflayer. Its minecraft-data has 26.1 and no 26.1.1 or 26.1.2: the three share
 # protocol 775.
@@ -70,6 +75,7 @@ bot_version() { case "$1" in 26.1.*) echo 26.1 ;; *) echo "$1" ;; esac; }
 FABRIC_MIXIN_DIR=fabric/src/main/java/github/mrornithorynque/bmh/fabric/mixin
 fabric_bot_hook() {
   case "$2" in 26.*) ;; *) return 0 ;; esac
+  has_bot_data "$2" || return 0
   # Once only: a tree that already has the hook keeps one entry.
   [ -f "$1/$FABRIC_MIXIN_DIR/Z_VanillaBotsMixin.java" ] && return 0
   cp "$SCRIPTS/hook/fabric/Z_VanillaBotsMixin.java" "$1/$FABRIC_MIXIN_DIR/Z_VanillaBotsMixin.java"

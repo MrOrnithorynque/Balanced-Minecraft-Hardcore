@@ -5,12 +5,12 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 
-import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 
 import github.mrornithorynque.bmh.platform.Services;
 
+import net.minecraft.commands.arguments.BooleanArgument;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.flag.FeatureFlagSet;
@@ -78,7 +78,7 @@ public class BMHGameRules {
     // do it later, Fabric at once), and the fields hold it from the start.
     private static GameRule<Boolean> registerBoolean(String name, boolean defaultValue) {
 
-        GameRule<Boolean> rule = new GameRule<>(GameRuleCategory.MISC, GameRuleType.BOOL, BoolArgumentType.bool(),
+        GameRule<Boolean> rule = new GameRule<>(GameRuleCategory.MISC, GameRuleType.BOOL, BooleanArgument.INSTANCE,
                 GameRuleTypeVisitor::visitBoolean, Codec.BOOL, value -> value ? 1 : 0, defaultValue, FeatureFlagSet.of());
         Services.PLATFORM.register(Registries.GAME_RULE, name, () -> rule);
         return rule;

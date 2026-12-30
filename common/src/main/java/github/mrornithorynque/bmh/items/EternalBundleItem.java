@@ -13,6 +13,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.stats.Stats;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -66,7 +67,7 @@ public class EternalBundleItem extends Item implements IEternalItem {
             return false;
         }
 
-        BundleContents.Mutable contents = new BundleContents.Mutable(getContents(stack));
+        BundleContents.Mutable contents = getContents(stack).asMutable();
         ItemStack itemStack = slot.getItem();
 
         if (itemStack.isEmpty()) {
@@ -107,7 +108,7 @@ public class EternalBundleItem extends Item implements IEternalItem {
 
         if (clickAction == ClickAction.SECONDARY && slot.allowModification(player)) {
 
-            BundleContents.Mutable contents = new BundleContents.Mutable(getContents(currentStack));
+            BundleContents.Mutable contents = getContents(currentStack).asMutable();
 
             if (otherStack.isEmpty()) {
 
@@ -204,7 +205,7 @@ public class EternalBundleItem extends Item implements IEternalItem {
         stack.set(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY);
 
         if (player instanceof ServerPlayer) {
-            contents.itemCopyStream().forEach(itemStack -> player.drop(itemStack, true));
+            contents.itemCopies().forEach(itemStack -> player.drop(itemStack, true, Prediction.PREDICTED));
         }
 
         return true;
@@ -234,7 +235,7 @@ public class EternalBundleItem extends Item implements IEternalItem {
         BundleContents contents = getContents(itemEntity.getItem());
 
         itemEntity.getItem().set(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY);
-        ItemUtils.onContainerDestroyed(itemEntity, contents.itemCopyStream());
+        ItemUtils.onContainerDestroyed(itemEntity, contents.itemCopies());
     }
 
     private void playRemoveOneSound(Entity entity) {

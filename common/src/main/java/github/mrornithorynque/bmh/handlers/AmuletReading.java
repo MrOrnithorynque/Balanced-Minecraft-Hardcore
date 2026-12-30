@@ -17,7 +17,6 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.FluidTags;
-import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -153,7 +152,7 @@ public class AmuletReading {
             return MAX_CHARGES;
         }
 
-        return Mth.clamp(data.copyTag().getIntOr(CHARGES_TAG, MAX_CHARGES), 0, MAX_CHARGES);
+        return Math.clamp(data.copyTag().getIntOr(CHARGES_TAG, MAX_CHARGES), 0, MAX_CHARGES);
     }
 
     /**

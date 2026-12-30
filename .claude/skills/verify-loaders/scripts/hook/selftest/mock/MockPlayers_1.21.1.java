@@ -219,4 +219,14 @@ public final class MockPlayers {
             throw new IllegalStateException(e);
         }
     }
+
+    /** The block of a red bed (26.4 groups the colored blocks). */
+    public static net.minecraft.world.level.block.Block redBed() {
+        return net.minecraft.world.level.block.Blocks.RED_BED;
+    }
+
+    /** Fires vanilla's tick advancement trigger for a player (26.4 moved the class of the triggers). */
+    public static void triggerTick(ServerPlayer player) {
+        net.minecraft.advancements.CriteriaTriggers.TICK.trigger(player);
+    }
 }

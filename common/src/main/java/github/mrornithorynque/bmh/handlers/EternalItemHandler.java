@@ -1,6 +1,7 @@
 
 package github.mrornithorynque.bmh.handlers;
 
+import net.minecraft.util.Prediction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -40,7 +41,7 @@ public class EternalItemHandler {
 
                 if (containsSameEternalItem(playerEternalItems, newItem)) {
 
-                    player.drop(newItem.copy(), false);
+                    player.drop(newItem.copy(), false, Prediction.SERVER_ONLY);
                     newItem.shrink(1);
 
                     if (newItem.isEmpty()) {

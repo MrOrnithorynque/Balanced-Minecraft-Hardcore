@@ -7,6 +7,7 @@ import com.mojang.logging.LogUtils;
 import github.mrornithorynque.bmh.init.ItemInit;
 import github.mrornithorynque.bmh.items.TotemOfEternityItem;
 
+import net.minecraft.util.Prediction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.Container;
@@ -76,7 +77,7 @@ public class TotemOfEternityHandler {
 
             if (stack.getItem() instanceof TotemOfEternityItem) {
                 if (found) {
-                    player.drop(stack.copy(), false);
+                    player.drop(stack.copy(), false, Prediction.SERVER_ONLY);
                     inventory.setItem(i, ItemStack.EMPTY);
                 } else {
                     found = true;

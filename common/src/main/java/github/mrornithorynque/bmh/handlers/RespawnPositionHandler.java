@@ -165,7 +165,7 @@ public class RespawnPositionHandler {
 
         double coordinateScale = serverLevel.dimensionType().coordinateScale();
         // Capped at the farthest a world border can reach: a data pack with a tiny scale would overflow an int.
-        int levelDistance = Mth.floor(Mth.clamp(worldDistance / coordinateScale + 0.5D, 0.0D, WorldBorder.MAX_CENTER_COORDINATE));
+        int levelDistance = Mth.floor(Math.clamp(worldDistance / coordinateScale + 0.5D, 0.0D, WorldBorder.MAX_CENTER_COORDINATE));
 
         LOGGER.info("[BalancedMcHardcoreMain] Exile distance: " + worldDistance + " world blocks, " + levelDistance
                 + " blocks in " + serverLevel.dimension().identifier() + " (coordinate scale " + coordinateScale + ")");

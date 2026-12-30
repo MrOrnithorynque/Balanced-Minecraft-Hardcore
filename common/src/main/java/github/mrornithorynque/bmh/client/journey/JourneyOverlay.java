@@ -6,22 +6,22 @@ import java.util.Random;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import github.mrornithorynque.bmh.init.SoundInit;
 
 import net.minecraft.util.Util;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.screens.Overlay;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
@@ -38,7 +38,8 @@ import net.minecraft.world.level.ChunkPos;
  *
  * Minecraft draws an Overlay above the HUD and in place of the current screen. Vanilla screens (death screen, terrain
  * loading) still open, close and tick under it, but they stay out of sight. Since 26.1 a frame of the GUI is a list of
- * layers (strata) that the overlay fills in extractRenderState. Render thread only.
+ * layers (strata) that the overlay fills in extractRenderState. Since 26.4 the timeline moves on in update, which
+ * Minecraft calls right before, once per frame. Render thread only.
  */
 public final class JourneyOverlay extends Overlay {
 
@@ -188,30 +189,25 @@ public final class JourneyOverlay extends Overlay {
     }
 
     @Override
-    public boolean isPauseScreen() {
+    public boolean isPausing() {
 
         // A pause would also stop the singleplayer server, and with it the terrain the overlay waits for.
         return false;
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
 
         long now = Util.getMillis();
-        // The art grid: one art pixel is a whole number of screen pixels, about half a GUI pixel.
-        double guiScale = this.minecraft.getWindow().getGuiScale();
-        int pixel = Math.max(1, (int) Math.round(guiScale / ART_RESOLUTION));
-        float artScale = (float) (pixel / guiScale);
-        int width = (this.minecraft.getWindow().getWidth() + pixel - 1) / pixel;
-        int height = (this.minecraft.getWindow().getHeight() + pixel - 1) / pixel;
+        int pixel = artPixel();
+        float artScale = (float) (pixel / (double) this.minecraft.getWindow().getGuiScale());
+        int width = artSize(this.minecraft.getWindow().getWidth(), pixel);
+        int height = artSize(this.minecraft.getWindow().getHeight(), pixel);
+        Screen screen = this.minecraft.gui.screen();
 
-        if (!update(now, width, height)) {
-            return;
-        }
-
-        if (now < this.darkStart && this.minecraft.screen != null) {
+        if (now < this.darkStart && screen != null) {
             // The fade to black: the death screen stays under it. This is the call vanilla makes for a screen.
-            this.minecraft.screen.extractRenderStateWithTooltipAndSubtitles(guiGraphics, mouseX, mouseY, partialTick);
+            screen.extractRenderStateWithTooltipAndSubtitles(guiGraphics);
         }
 
         // A new layer: the overlay draws in front of the HUD and of the screen it covers, their text included.
@@ -224,7 +220,7 @@ public final class JourneyOverlay extends Overlay {
                     argb(ease((float) (now - this.start) / FADE_OUT), 0x000000));
         } else {
             long time = now - this.darkStart;
-            float sky = Mth.clamp((float) (time - BLACK) / SKY_IN, 0.0F, 1.0F);
+            float sky = Math.clamp((float) (time - BLACK) / SKY_IN, 0.0F, 1.0F);
             float reveal = this.dissolveStart < 0 ? 0.0F : ease((float) (now - this.dissolveStart) / DISSOLVE);
             double traced = tracedLength(time);
             double camera = camera(traced, width, height);
@@ -237,7 +233,7 @@ public final class JourneyOverlay extends Overlay {
             drawStars(frame, now, time, sky, camera);
             drawChain(frame, now, time, sky, traced, camera);
             // The whole art goes to the GUI as one element, as 1.21.1's drawManaged drew it as one batch.
-            this.minecraft.gameRenderer.getGameRenderState().guiRenderState.addGuiElement(frame.art);
+            this.minecraft.gameRenderer.gameRenderState().guiRenderState.addGuiElement(frame.art);
             guiGraphics.pose().popMatrix();
 
             // The message stays at the size of the GUI text.
@@ -247,17 +243,28 @@ public final class JourneyOverlay extends Overlay {
         guiGraphics.pose().popMatrix();
     }
 
-    // Moves the timeline on. Returns false when the overlay is done and draws nothing more.
-    private boolean update(long now, int width, int height) {
+    // The art grid: one art pixel is a whole number of screen pixels, about half a GUI pixel.
+    private int artPixel() {
 
-        if (this.minecraft.getOverlay() != this) {
-            return false;
-        }
+        return Math.max(1, (int) Math.round(this.minecraft.getWindow().getGuiScale() / ART_RESOLUTION));
+    }
+
+    // How many art pixels cover this many screen pixels.
+    private static int artSize(int screenPixels, int pixel) {
+
+        return (screenPixels + pixel - 1) / pixel;
+    }
+
+    // Moves the timeline on. At the end it takes the overlay away, before the frame draws it.
+    @Override
+    public void update(DeltaTracker deltaTracker) {
+
+        long now = Util.getMillis();
 
         // The player left the world (disconnect, kick): nothing to show any more.
         if (this.minecraft.level == null || this.minecraft.player == null) {
-            this.minecraft.setOverlay(null);
-            return false;
+            this.minecraft.gui.setOverlay(null);
+            return;
         }
 
         // The game music fades out with the screen. The bell and the cinematic sounds are other sounds and stay.
@@ -293,22 +300,22 @@ public final class JourneyOverlay extends Overlay {
 
         if (this.dissolveStart < 0 && (readyToReveal(now, respawned) || gaveUp(now))) {
             // The pixels break up from the last star of the chain.
+            int pixel = artPixel();
+            int width = artSize(this.minecraft.getWindow().getWidth(), pixel);
+            int height = artSize(this.minecraft.getWindow().getHeight(), pixel);
             int[] last = chainPoint(SEGMENTS, camera(this.chainLength[SEGMENTS], width, height), width, height);
             this.dissolveX = last[0];
             this.dissolveY = last[1];
             this.dissolveStart = now;
             releaseInput();
             // The sky shatters.
-            playSound(SoundEvents.AMETHYST_CLUSTER_BREAK, 0.6F, 0.8F);
+            SoundEvents.AMETHYST_CLUSTER.breakSound().ifPresent(sound -> playSound(sound.value(), 0.6F, 0.8F));
         }
 
         if (this.dissolveStart >= 0 && now - this.dissolveStart >= DISSOLVE) {
-            this.minecraft.setOverlay(null);
+            this.minecraft.gui.setOverlay(null);
             playSound(SoundInit.BELL_SOUND.get(), 1.0F, 1.0F);
-            return false;
         }
-
-        return true;
     }
 
     // The server may hold the respawn for a long time: the wait for the terrain counts from the respawn, not from the start.
@@ -351,7 +358,7 @@ public final class JourneyOverlay extends Overlay {
     // LevelLoadingScreen (ClientPacketListener.handleRespawn opens it), in place of ReceivingLevelScreen.
     private boolean terrainReady(long now) {
 
-        if (this.minecraft.screen instanceof LevelLoadingScreen) {
+        if (this.minecraft.gui.screen() instanceof LevelLoadingScreen) {
             return false;
         }
 
@@ -373,15 +380,15 @@ public final class JourneyOverlay extends Overlay {
     // With no screen open, Minecraft gives the keys and the mouse to the player, who would walk in the dark.
     private void holdInput() {
 
-        if (this.dissolveStart < 0 && this.minecraft.screen == null) {
-            this.minecraft.setScreen(new HoldScreen());
+        if (this.dissolveStart < 0 && this.minecraft.gui.screen() == null) {
+            this.minecraft.gui.setScreen(new HoldScreen());
         }
     }
 
     private void releaseInput() {
 
-        if (this.minecraft.screen instanceof HoldScreen) {
-            this.minecraft.setScreen(null);
+        if (this.minecraft.gui.screen() instanceof HoldScreen) {
+            this.minecraft.gui.setScreen(null);
         }
     }
 
@@ -422,7 +429,7 @@ public final class JourneyOverlay extends Overlay {
     // the start and at the end.
     private double tracedLength(long time) {
 
-        double progress = Mth.clamp((double) (time - TRACE_AT) / (SEGMENTS * SEGMENT), 0.0, 1.0);
+        double progress = Math.clamp((double) (time - TRACE_AT) / (SEGMENTS * SEGMENT), 0.0, 1.0);
         return this.chainLength[SEGMENTS] * ease((float) progress);
     }
 
@@ -475,7 +482,7 @@ public final class JourneyOverlay extends Overlay {
     private void drawDust(Frame frame, float sky, double camera) {
 
         // The glow fades out as the sky breaks up: it has no blocks of its own to hide in.
-        float alpha = sky * (1.0F - Mth.clamp(frame.reveal * 5.0F, 0.0F, 1.0F));
+        float alpha = sky * (1.0F - Math.clamp(frame.reveal * 5.0F, 0.0F, 1.0F));
 
         if (alpha <= 0.0F) {
             return;
@@ -518,7 +525,7 @@ public final class JourneyOverlay extends Overlay {
 
         int y = (int) Math.round(star.v * frame.height);
         // Each star lights up on its own, while the sky comes in.
-        float appear = Mth.clamp((time - BLACK - star.delay) / 300.0F, 0.0F, 1.0F);
+        float appear = Math.clamp((time - BLACK - star.delay) / 300.0F, 0.0F, 1.0F);
 
         if (appear <= 0.0F || x < 2 || y < 2 || x >= frame.width - 2 || y >= frame.height - 2 || !frame.covered(x, y)) {
             return;
@@ -546,7 +553,7 @@ public final class JourneyOverlay extends Overlay {
         }
 
         // Not dimmed by the sky: the chain must stand out while the sky is still coming in.
-        float appear = Mth.clamp((float) (time - HOME_AT) / STAR_LIGHT_UP, 0.0F, 1.0F);
+        float appear = Math.clamp((float) (time - HOME_AT) / STAR_LIGHT_UP, 0.0F, 1.0F);
 
         for (int i = 0; i < SEGMENTS; i++) {
             if (traced <= this.chainLength[i]) {
@@ -565,7 +572,7 @@ public final class JourneyOverlay extends Overlay {
             // stops on the last star and never goes past it, so the last star counts from the end of the trace.
             double reached = i == SEGMENTS ? time - TRACE_AT - SEGMENTS * SEGMENT
                     : (traced - this.chainLength[i]) / this.chainLength[SEGMENTS] * SEGMENTS * SEGMENT;
-            float lit = i == 0 ? appear : Mth.clamp((float) (reached / STAR_LIGHT_UP), 0.0F, 1.0F) * appear;
+            float lit = i == 0 ? appear : Math.clamp((float) (reached / STAR_LIGHT_UP), 0.0F, 1.0F) * appear;
 
             if (i == 0) {
                 // Home pulses: a bright star in a double ring.
@@ -672,7 +679,7 @@ public final class JourneyOverlay extends Overlay {
         }
 
         // 1.21.1's font drew an alpha under 4 as opaque: the message skips those frames, as it did then.
-        int alphaByte = Math.round(Mth.clamp(alpha, 0.0F, 1.0F) * 255);
+        int alphaByte = Math.round(Math.clamp(alpha, 0.0F, 1.0F) * 255);
 
         if (alphaByte < 4) {
             return;
@@ -713,13 +720,13 @@ public final class JourneyOverlay extends Overlay {
 
     private static float ease(float t) {
 
-        t = Mth.clamp(t, 0.0F, 1.0F);
+        t = Math.clamp(t, 0.0F, 1.0F);
         return t * t * (3.0F - 2.0F * t);
     }
 
     private static int argb(float alpha, int rgb) {
 
-        return (Math.round(Mth.clamp(alpha, 0.0F, 1.0F) * 255) << 24) | (rgb & 0xFFFFFF);
+        return (Math.round(Math.clamp(alpha, 0.0F, 1.0F) * 255) << 24) | (rgb & 0xFFFFFF);
     }
 
     private static int lerpColor(int from, int to, float t) {
@@ -766,7 +773,7 @@ public final class JourneyOverlay extends Overlay {
      * Every fill of one frame of the art, in order, as one GUI element. Since 26.1 each GuiGraphicsExtractor.fill is
      * an element that GuiRenderState places on a layer: it compares the element with the elements already there. A
      * frame has thousands of pixel fills, and that search grows with the square of their count. One element is placed
-     * once. The rectangles are the ones fill and fillGradient make (ColoredRectangleRenderState, 26.1.2), drawn with the
+     * once. The rectangles are the ones fill and fillGradient make (ColoredRectangleRenderState, 26.4.1), drawn with the
      * same pipeline in the same order, so the blend is the same.
      */
     private static final class ArtLayer implements GuiElementRenderState {
@@ -841,9 +848,9 @@ public final class JourneyOverlay extends Overlay {
         }
 
         @Override
-        public RenderPipeline pipeline() {
+        public GuiPipeline pipeline() {
 
-            return RenderPipelines.GUI;
+            return GuiPipeline.DEFAULT;
         }
 
         @Override
@@ -942,8 +949,8 @@ public final class JourneyOverlay extends Overlay {
         @Override
         public void tick() {
 
-            if (!(this.minecraft.getOverlay() instanceof JourneyOverlay)) {
-                this.minecraft.setScreen(null);
+            if (!(this.minecraft.gui.overlay() instanceof JourneyOverlay)) {
+                this.minecraft.gui.setScreen(null);
             }
         }
     }

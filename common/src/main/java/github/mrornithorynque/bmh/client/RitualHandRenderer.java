@@ -5,8 +5,10 @@ import com.mojang.math.Axis;
 
 import github.mrornithorynque.bmh.handlers.MoonRitualHandler;
 
-import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -50,17 +52,17 @@ public final class RitualHandRenderer {
         return player.getEyePosition().add(look.scale(-HOLD_Z)).add(up.scale(HOLD_Y));
     }
 
-    public static void render(ItemInHandRenderer renderer, Player player, ItemStack stack, boolean rightArm, float partialTick,
-            PoseStack poseStack, SubmitNodeCollector buffers, int light) {
+    public static void render(Player player, ItemStack stack, boolean rightArm, float partialTick, PoseStack poseStack,
+            SubmitNodeCollector collector) {
 
         float elapsed = MoonRitualHandler.RITUAL_TICKS - player.getUseItemRemainingTicks() + partialTick;
-        float raise = Mth.clamp(elapsed / RAISE_TICKS, 0.0F, 1.0F);
+        float raise = Math.clamp(elapsed / RAISE_TICKS, 0.0F, 1.0F);
         // Smooth start and smooth stop.
         raise = raise * raise * (3.0F - 2.0F * raise);
         float side = rightArm ? 1.0F : -1.0F;
         float time = player.tickCount + partialTick;
         float hover = Mth.sin(time * 0.12F) * 0.012F * raise;
-        float charge = Mth.clamp(elapsed / MoonRitualHandler.RITUAL_TICKS, 0.0F, 1.0F);
+        float charge = Math.clamp(elapsed / MoonRitualHandler.RITUAL_TICKS, 0.0F, 1.0F);
         float shake = charge * charge;
         // Two fast waves of different speeds on each axis: an uneven tremble, not a regular swing.
         float shakeX = (Mth.sin(time * 2.9F) + Mth.sin(time * 4.3F + 1.0F)) * 0.5F * shake;
@@ -69,11 +71,15 @@ public final class RitualHandRenderer {
         poseStack.pushPose();
         poseStack.translate(Mth.lerp(raise, side * START_X, 0.0F) + shakeX * MAX_SHAKE,
                 Mth.lerp(raise, START_Y, HOLD_Y) + hover + shakeY * MAX_SHAKE, Mth.lerp(raise, START_Z, HOLD_Z));
-        poseStack.mulPose(Axis.ZP.rotationDegrees(shakeX * MAX_SHAKE_DEGREES));
+        poseStack.rotateDegrees(Axis.ZP, shakeX * MAX_SHAKE_DEGREES);
         poseStack.scale(SCALE, SCALE, SCALE);
         // Face the camera: the fixed display of a flat item model shows its back to the camera.
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
-        renderer.renderItem(player, stack, ItemDisplayContext.FIXED, poseStack, buffers, FULL_BRIGHT);
+        poseStack.rotateDegrees(Axis.YP, 180.0F);
+        // Vanilla resolves the hand items for the first person display only: the fixed display needs its own model.
+        ItemStackRenderState model = new ItemStackRenderState();
+        Minecraft.getInstance().getItemModelResolver().updateForTopItem(model, stack, ItemDisplayContext.FIXED, player.level(), player,
+                player.getId() + ItemDisplayContext.FIXED.ordinal());
+        model.submit(poseStack, collector, FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0);
         poseStack.popPose();
     }
 }

@@ -41,13 +41,13 @@ public final class JourneyCinematic {
                 Object[] args = contents.getArgs();
                 Component message = args.length > 0 && args[0] instanceof Component component ? component : null;
 
-                if (minecraft.getOverlay() instanceof JourneyOverlay overlay) {
+                if (minecraft.gui.overlay() instanceof JourneyOverlay overlay) {
                     overlay.arrive(message);
-                } else if (minecraft.getOverlay() == null) {
+                } else if (minecraft.gui.overlay() == null) {
                     // No fade from the death screen (a player who joined while dead): the cinematic starts in black.
                     JourneyOverlay overlay = new JourneyOverlay(minecraft, null);
                     overlay.arrive(message);
-                    minecraft.setOverlay(overlay);
+                    minecraft.gui.setOverlay(overlay);
                 }
             }
             default -> {
@@ -77,23 +77,23 @@ public final class JourneyCinematic {
         armedPlayer = new WeakReference<>(null);
         Minecraft minecraft = Minecraft.getInstance();
 
-        if (minecraft.getOverlay() != null) {
+        if (minecraft.gui.overlay() != null) {
             return false;
         }
 
         waitingPlayer = new WeakReference<>(player);
-        minecraft.setOverlay(new JourneyOverlay(minecraft, player));
+        minecraft.gui.setOverlay(new JourneyOverlay(minecraft, player));
         return true;
     }
 
     /**
-     * From F_MinecraftOverlayMixin, before Minecraft changes its overlay. Another overlay (a resource reload) can take
+     * From F_MinecraftOverlayMixin, before Gui changes its overlay. Another overlay (a resource reload) can take
      * the place of the journey during the fade: then the respawn request goes now, or the player stays dead. Nothing
      * can send it later: LocalPlayer removes itself 20 ticks after its death, and the level ticks no removed entity.
      */
     public static void onOverlayChange(Overlay next) {
 
-        if (!(next instanceof JourneyOverlay) && Minecraft.getInstance().getOverlay() instanceof JourneyOverlay) {
+        if (!(next instanceof JourneyOverlay) && Minecraft.getInstance().gui.overlay() instanceof JourneyOverlay) {
             sendRespawn();
         }
     }

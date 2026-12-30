@@ -24,7 +24,7 @@ import net.minecraft.world.item.ItemStack;
 @Mixin(ClientPacketListener.class)
 public abstract class I_ClientPacketListenerTotemMixin {
 
-    // ClientPacketListener.findTotem (26.1.2) returns the first hand item with the death protection component, else
+    // ClientPacketListener.findTotem (26.4.1) returns the first hand item with the death protection component, else
     // a new Totem of Undying. Since 1.21.2 that component, not the item, is what saves a player.
     @Inject(method = "findTotem(Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/item/ItemStack;",
             at = @At("RETURN"), cancellable = true)

@@ -27,10 +27,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.BlockItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Display;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -73,14 +73,14 @@ public class EchoSenseHandler {
     // Nether quartz ore and ancient debris have no such tag: they match their own block (nether gold ore is
     // in #minecraft:gold_ores, so it lights the gold ores).
     private static final List<TagKey<Block>> ORE_FAMILIES = List.of(
-            BlockTags.COAL_ORES,
-            BlockTags.COPPER_ORES,
-            BlockTags.IRON_ORES,
-            BlockTags.GOLD_ORES,
-            BlockTags.REDSTONE_ORES,
-            BlockTags.LAPIS_ORES,
-            BlockTags.DIAMOND_ORES,
-            BlockTags.EMERALD_ORES);
+            BlockItemTags.COAL_ORES.block(),
+            BlockItemTags.COPPER_ORES.block(),
+            BlockItemTags.IRON_ORES.block(),
+            BlockItemTags.GOLD_ORES.block(),
+            BlockItemTags.REDSTONE_ORES.block(),
+            BlockItemTags.LAPIS_ORES.block(),
+            BlockItemTags.DIAMOND_ORES.block(),
+            BlockItemTags.EMERALD_ORES.block());
 
     private record Ore(BlockPos pos, BlockState state) {
     }
@@ -218,7 +218,7 @@ public class EchoSenseHandler {
 
     private static void spawn(ServerLevel level, Ore ore, long expiry) {
 
-        Display.BlockDisplay display = new Display.BlockDisplay(EntityType.BLOCK_DISPLAY, level);
+        Display.BlockDisplay display = new Display.BlockDisplay(EntityTypes.BLOCK_DISPLAY, level);
 
         // A block display draws its block from the entity's position to one block further.
         display.snapTo(ore.pos().getX(), ore.pos().getY(), ore.pos().getZ(), 0.0F, 0.0F);

@@ -8,7 +8,7 @@ import org.joml.Matrix3f;
 import org.joml.Vector3f;
 
 /**
- * Vanilla's star field, rebuilt star for star. {@code SkyRenderer.buildStars} (26.1.2) makes 1500 tries from seed
+ * Vanilla's star field, rebuilt star for star. {@code SkyRenderer.buildStars} (26.4.1) makes 1500 tries from seed
  * 10842, keeps the points inside the unit ball and draws a small quad 100 blocks out in each kept direction. This class
  * runs the same random stream, the same float filter and the same JOML calls, so its star i is the sky's star i.
  *
@@ -60,7 +60,7 @@ public final class StarField {
         return stars;
     }
 
-    // Mirrors SkyRenderer.buildStars (26.1.2) line for line, variable names included. Each corner is the star's
+    // Mirrors SkyRenderer.buildStars (26.4.1) line for line, variable names included. Each corner is the star's
     // centre plus a rotated offset, so the quad is a square on the star's direction. 1.21.1 chained the corners
     // (vector3f.add moved vector3f itself), which put the quad half a size beside the direction.
     private static List<Star> build() {

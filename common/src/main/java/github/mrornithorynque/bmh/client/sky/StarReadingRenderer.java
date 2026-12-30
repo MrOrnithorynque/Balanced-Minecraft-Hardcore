@@ -4,39 +4,36 @@ import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.OptionalDouble;
-import java.util.OptionalInt;
 
 import org.jspecify.annotations.Nullable;
 
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
-import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.joml.Vector4f;
 import org.slf4j.Logger;
 
-import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.shaders.UniformType;
-import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.logging.LogUtils;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 
 import github.mrornithorynque.bmh.items.NavigatorAmuletItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -74,17 +71,18 @@ public final class StarReadingRenderer {
     private static final float FULL_NIGHT_STARS = 0.5F;
 
     /**
-     * Vanilla's star pipeline (RenderPipelines.STARS, 26.1.2) with a colour per vertex: the same uniforms, the same
+     * Vanilla's star pipeline (RenderPipelines.STARS, 26.4.1) with a colour per vertex: the same uniforms, the same
      * blend (SRC_ALPHA, ONE: light adds up), no depth test, back faces culled. The shader is vanilla's position_color.
      */
-    private static final RenderPipeline PIPELINE = RenderPipeline.builder()
+    private static final RenderPipeline PIPELINE = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath("bmh", "pipeline/star_reading"))
-            .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
-            .withUniform("Projection", UniformType.UNIFORM_BUFFER)
+            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
             .withVertexShader("core/position_color")
             .withFragmentShader("core/position_color")
             .withColorTargetState(new ColorTargetState(BlendFunction.OVERLAY))
-            .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.TRIANGLES)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+            .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .build();
 
     private static long lastShownTime = Long.MIN_VALUE;
@@ -109,17 +107,18 @@ public final class StarReadingRenderer {
     }
 
     /**
-     * D_LevelRendererSkyMixin calls it at the end of SkyRenderer.renderStars. {@code poseStack} holds the stars' pose
-     * and {@code starBrightness} is vanilla's star brightness for this frame, rain included.
+     * D_LevelRendererSkyMixin calls it at the end of SkyRenderer.renderStars. {@code renderPass} is the open sky pass,
+     * {@code poseStack} holds the stars' pose and {@code starBrightness} is vanilla's star brightness for this frame,
+     * rain included.
      */
-    public static void render(PoseStack poseStack, float starBrightness) {
+    public static void render(RenderPass renderPass, PoseStack poseStack, float starBrightness) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
         ClientLevel level = minecraft.level;
         if (player == null || level == null) {
             return;
         }
-        // The partial tick of the level render (LevelRenderer.renderLevel reads the same one for the sky).
+        // The partial tick of the level render (GameRenderer.extract reads the same one for the sky).
         float partialTick = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         if (lastLevel.get() != level) {
             // Another world or dimension: another game time, and a chain belongs to the sky it was read in. Weak, so
@@ -130,7 +129,7 @@ public final class StarReadingRenderer {
         }
         // The animation runs on client ticks: the client's game time snaps back at each server time sync when the
         // server lags, which would retract the lines.
-        double now = minecraft.gui.getGuiTicks() + partialTick;
+        double now = minecraft.gui.hud.getGuiTicks() + partialTick;
         startFreshReading(level, player, now, partialTick);
 
         Shown reading = shown;
@@ -162,7 +161,7 @@ public final class StarReadingRenderer {
             at += part.length;
         }
         if (triangles.length > 0) {
-            draw(poseStack.last().pose(), triangles);
+            draw(renderPass, poseStack.last().pose(), triangles);
         }
     }
 
@@ -220,9 +219,9 @@ public final class StarReadingRenderer {
         if (reading == null || minecraft.level == null) {
             return null;
         }
-        double seconds = (minecraft.gui.getGuiTicks() + partialTick - reading.startTick()) / 20.0;
+        double seconds = (minecraft.gui.hud.getGuiTicks() + partialTick - reading.startTick()) / 20.0;
         double timeOfDay = timeOfDay(partialTick);
-        Vector3fc look = minecraft.gameRenderer.getMainCamera().forwardVector();
+        Vector3fc look = minecraft.gameRenderer.mainCamera().forwardVector();
         double best = Math.cos(Math.toRadians(AIM_DEGREES));
         String name = null;
         for (int c = 0; c < reading.chains().size(); c++) {
@@ -260,7 +259,7 @@ public final class StarReadingRenderer {
      * reads it. In the overworld it is the old timeOfDay times 360.
      */
     private static double timeOfDay(float partialTick) {
-        float degrees = Minecraft.getInstance().gameRenderer.getMainCamera().attributeProbe()
+        float degrees = Minecraft.getInstance().gameRenderer.mainCamera().attributeProbe()
                 .getValue(EnvironmentAttributes.STAR_ANGLE, partialTick);
         return degrees / 360.0;
     }
@@ -280,19 +279,22 @@ public final class StarReadingRenderer {
         return chain;
     }
 
-    // Same path as vanilla's stars (SkyRenderer.renderStars, 26.1.2): the pose goes on the model view stack, the
-    // vertices go to the immediate vertex buffer of their format, and one render pass draws them on the main target.
-    private static void draw(Matrix4f pose, float[] v) {
+    // Same path as vanilla's stars (SkyRenderer.renderStars, 26.4.1): the pose goes on the model view stack and the draw
+    // goes into the open sky pass. A second pass cannot open while that one is open.
+    private static void draw(RenderPass renderPass, Matrix4f pose, float[] v) {
         int vertices = v.length / StarTrace.STRIDE;
-        GpuBuffer vertexBuffer;
+        int vertexSize = DefaultVertexFormat.POSITION_COLOR.getVertexSize();
+        GpuBufferSlice vertexBuffer;
         int vertexCount;
-        try (ByteBufferBuilder bytes = ByteBufferBuilder.exactlySized(vertices * DefaultVertexFormat.POSITION_COLOR.getVertexSize())) {
-            BufferBuilder buffer = new BufferBuilder(bytes, VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        try (ByteBufferBuilder bytes = ByteBufferBuilder.exactlySized(vertices * vertexSize)) {
+            BufferBuilder buffer = new BufferBuilder(bytes, PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
             for (int i = 0; i < v.length; i += StarTrace.STRIDE) {
                 buffer.addVertex(v[i], v[i + 1], v[i + 2]).setColor(v[i + 3], v[i + 4], v[i + 5], v[i + 6]);
             }
             try (MeshData mesh = buffer.buildOrThrow()) {
-                vertexBuffer = PIPELINE.getVertexFormat().uploadImmediateVertexBuffer(mesh.vertexBuffer());
+                // Transient memory: the vertices live for this frame only, and nothing has to free them.
+                vertexBuffer = RenderSystem.getDevice().createCommandEncoder().transientMemory()
+                        .uploadGpu(mesh.vertexBuffer(), vertexSize, GpuBuffer.USAGE_VERTEX);
                 vertexCount = mesh.drawState().vertexCount();
             }
         }
@@ -301,20 +303,16 @@ public final class StarReadingRenderer {
         modelViewStack.pushMatrix();
         modelViewStack.mul(pose);
         GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms()
-                .writeTransform(modelViewStack, new Vector4f(1.0F, 1.0F, 1.0F, 1.0F), new Vector3f(), new Matrix4f());
-        GpuTextureView colorTexture = Minecraft.getInstance().getMainRenderTarget().getColorTextureView();
-        GpuTextureView depthTexture = Minecraft.getInstance().getMainRenderTarget().getDepthTextureView();
-
-        try (RenderPass renderPass = RenderSystem.getDevice()
-                .createCommandEncoder()
-                .createRenderPass(() -> "BMH star reading", colorTexture, OptionalInt.empty(), depthTexture, OptionalDouble.empty())) {
-            renderPass.setPipeline(PIPELINE);
-            RenderSystem.bindDefaultUniforms(renderPass);
-            renderPass.setUniform("DynamicTransforms", dynamicTransforms);
-            renderPass.setVertexBuffer(0, vertexBuffer);
-            renderPass.draw(0, vertexCount);
-        }
-
+                .writeTransform(new Matrix4f(modelViewStack), new Vector4f(1.0F, 1.0F, 1.0F, 1.0F));
         modelViewStack.popMatrix();
+
+        renderPass.pushDebugGroup(() -> "BMH star reading");
+        // The sky pass has a depth buffer or not (fog settings): the pipeline is compiled for the open pass.
+        renderPass.setPipeline(RenderSystem.getCompiledPipeline(PIPELINE, renderPass.activeSubpass()));
+        RenderSystem.bindDefaultUniforms(renderPass);
+        renderPass.setUniform("DynamicTransforms", dynamicTransforms);
+        renderPass.setVertexBuffer(0, vertexBuffer);
+        renderPass.draw(vertexCount, 1, 0, 0);
+        renderPass.popDebugGroup();
     }
 }

@@ -106,17 +106,17 @@ public class PointListScreen extends Screen {
 
     // 1.21.1 drew this dim layer first, then the vanilla background. Since 26.1 the background has its own step.
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
 
         // A dim layer that works from 1.20 to 1.21.1: 1.20.1 draws no background in Screen.render, later versions do.
         graphics.fill(0, 0, this.width, this.height, 0x80000000);
-        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+        super.extractBackground(graphics);
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
 
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
 
         int left = this.left();
         int top = this.top();

@@ -156,7 +156,7 @@ public class ConfigScreen extends Screen {
     @Override
     public void onClose() {
 
-        this.minecraft.setScreen(this.parent);
+        this.minecraft.gui.setScreen(this.parent);
     }
 
     @Override
@@ -173,17 +173,17 @@ public class ConfigScreen extends Screen {
 
     // 1.21.1 drew this dim layer first, then the vanilla background. Since 26.1 the background has its own step.
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
 
         // 1.20 and 1.20.1 draw no background in Screen.render, later versions do. Without a world, nothing is behind the screen.
         graphics.fill(0, 0, this.width, this.height, this.minecraft.level == null ? 0xFF202020 : 0x80000000);
-        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+        super.extractBackground(graphics);
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
 
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
 
         graphics.centeredText(this.font, this.title, this.width / 2, 15, TEXT_COLOR);
 

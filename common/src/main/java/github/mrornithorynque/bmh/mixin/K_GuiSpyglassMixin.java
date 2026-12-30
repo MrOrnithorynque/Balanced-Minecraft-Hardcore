@@ -10,15 +10,16 @@ import github.mrornithorynque.bmh.client.sky.StarReadingRenderer;
 
 import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.Hud;
 
 /**
  * Through a spyglass, the name of the amulet's star line whose last star the player aims at shows under the centre
  * of the view, where the line does not run (client/sky/StarReadingRenderer.aimedName). It fades in over 2 seconds.
- * Since 26.1 vanilla draws the spyglass through Gui.extractSpyglassOverlay, and only while the player looks through it.
+ * Vanilla draws the spyglass through Hud.extractSpyglassOverlay, and only while the player looks through it. The HUD
+ * was a part of Gui until 26.1. The class keeps its old name because the mixin config lists it by name.
  */
-@Mixin(Gui.class)
+@Mixin(Hud.class)
 public abstract class K_GuiSpyglassMixin {
 
     // Amethyst, the colour of the star lines and of the amulet's starlight, without its alpha.
@@ -33,7 +34,7 @@ public abstract class K_GuiSpyglassMixin {
     @Unique
     private static long bmh$aimedSince;
 
-    // Gui.extractCameraOverlays calls it in first person while the player scopes, after the vignette.
+    // Hud.extractCameraOverlays calls it in first person while the player scopes, after the vignette.
     @Inject(method = "extractSpyglassOverlay(Lnet/minecraft/client/gui/GuiGraphicsExtractor;F)V", at = @At("TAIL"))
     private void bmh$pointName(GuiGraphicsExtractor graphics, float scopeScale, CallbackInfo ci) {
 
