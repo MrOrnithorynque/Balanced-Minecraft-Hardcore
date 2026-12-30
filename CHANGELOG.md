@@ -4,7 +4,7 @@ All notable changes to Balanced Minecraft Hardcore. One list for every Minecraft
 
 ## [Unreleased]
 
-## [1.10.0] - 2026-12-30
+## [1.10.0] - 2026-12-31
 
 Coming home after an exile now has a moment of its own, and BMH has an advancement tab.
 
