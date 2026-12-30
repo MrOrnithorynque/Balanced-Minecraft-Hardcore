@@ -80,7 +80,7 @@ What differs from `mc-26.1`. `docs/port-26.4/` has the evidence (`LOG.md`, `agen
 - `Commands` takes a consumer: BMH's commands register at the end of `registerVanillaCommands`.
 - NeoForge renames `ModConfig.Type.COMMON` to `LOCAL`. BMH names the file, so it stays `config/bmh-common.toml`.
 - `player.drop` takes a `Prediction`: `PREDICTED` when both sides run the drop, `SERVER_ONLY` else.
-- No bot data: minecraft-data 3.120.0 knows 26.1 only. The verify scripts skip the bots on 26.4 (`has_bot_data` in `lib.sh`), so the bot checks do not run there: Echo Sense and Echo Strike in real play, the totem nerf, the anvil awakening and the amulet scenario. The self-tests cover only part of Echo Sense.
+- No bot data: minecraft-data 3.120.0 knows 26.1 only. The verify scripts skip the bots on 26.4 (`has_bot_data` in `lib.sh`), so the bot checks do not run there. Self-tests with mock players cover their server side (Echo Sense, Echo Strike, the totem nerf, the anvil awakening, the amulet scenario). No check there sends a real network packet between a client and a server.
 
 To port to another Minecraft version, use the `port-minecraft-version` skill.
 

@@ -62,16 +62,24 @@ Production servers (official installers, the built jars in mods/), `up=1 mixinEr
 26.4.1 with Forge 68.0.4, NeoForge 26.4.1.7-beta, Fabric Loader 0.20.1 and API 0.170.1+26.4.1;
 26.4 with Forge 67.0.8, NeoForge 26.4.0.34-beta, Fabric Loader 0.20.1 and API 0.169.4+26.4. Boot only, no bot.
 
+## Step 5: the gaps of step 4 (2026-12-30)
+
+Three agents, one log each in this folder.
+- `agent-gameplay.md`: 121 new self-test checks for what the bots covered. 254/254 on Forge, Fabric and NeoForge. No mod bug.
+- `agent-screens.md`: the Create World button, the config screen, the point screens, the spyglass name and the Eternal tooltips work on the three loaders.
+- `agent-upgrade.md`: a world made with `origin/mc-26.1` (a8b02bb) opened on 26.4.1 keeps everything, 34/34 on the three loaders; a fresh world fails 19 of 20 carry-over checks.
+
+Seen, not from this port: no mod icon in Mod Menu (Fabric); a worn-out axe still shows the full attack damage line.
+
 ## Not verified
 
-- The bot checks: Echo Sense and Echo Strike in real play, the totem nerf, the anvil awakening, the amulet scenario.
-- A world of 26.1.2 opened on 26.4.1 (`cross_upgrade.sh` needs the bot).
-- The spyglass name, the point screens, the config screen, the Create World button: no screenshot covers them.
-- The verify hook changes to the 1.x copies were not compiled (their Loom jars are not in the Gradle cache).
-- Looks judged by a human.
+- A real network connection between a client and a dedicated server on 26.4.1 with play actions (no bot). Mock players skip packet encoding and the reach checks.
+- A world made with the published 1.9.0 jar (the old side was the current `mc-26.1`).
+- The verify hook changes to the 1.x copies were not compiled.
+- Looks and feel judged by a human.
 
 ## Left for the release
 
-- Port `.claude/` and `CHANGELOG.md` to every other branch, and compile the hooks there.
+- Port `.claude/` and `CHANGELOG.md` to every other branch, and compile the hooks there. The new self-tests need helpers in the four other `MockPlayers` copies.
 - Bump `mod_version` to 1.10.0, push `mc-26.4`, tag `mc-26.4.1-v1.10.0`, publish.
 - Existing bug, not from this port: `totem_of_eternity.png.mcmeta` has the key `frame`, vanilla reads `frames`.
