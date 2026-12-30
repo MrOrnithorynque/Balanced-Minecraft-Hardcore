@@ -25,6 +25,8 @@ The same mod ships for several Minecraft versions. Each version lives on its own
 
 `mc-26.1` (Minecraft 26.1, built against 26.1.2) is ported from `mc-1.21.1` and also has its own sources and build scripts. See the section "Minecraft 26.1" below and `docs/port-26/LOG.md`.
 
+`mc-26.2` (Minecraft 26.2) is ported from `mc-26.1`, and `mc-26.3` (Minecraft 26.3) from `mc-26.2`. See the section "Minecraft 26.2 and 26.3" below.
+
 `mc-26.4` (Minecraft 26.4, built against 26.4.1) is ported from `mc-26.1`, with its own sources and build scripts. See the section "Minecraft 26.4" below and `docs/port-26.4/LOG.md`.
 
 | Branch | Minecraft | Forge | Fabric API | NeoForge |
@@ -36,6 +38,8 @@ The same mod ships for several Minecraft versions. Each version lives on its own
 | `mc-1.20` | 1.20 | 46.0.14 | 0.83.0+1.20 | none |
 | `mc-1.21.1` | 1.21.1 | 52.1.20 | 0.116.17+1.21.1 | 21.1.265 |
 | `mc-26.1` | 26.1 (built on 26.1.2) | 64.1.6 | 0.155.3+26.1.2 | 26.1.2.126 |
+| `mc-26.2` | 26.2 | 65.1.11 | 0.161.2+26.2 | 26.2.0.95 |
+| `mc-26.3` | 26.3 | 66.1.14 | 0.170.0+26.3 | 26.3.0.119 |
 | `mc-26.4` | 26.4 (built on 26.4.1) | 68.0.4 | 0.170.1+26.4.1 | 26.4.1.7-beta |
 
 The table can drift: `gradle.properties` on each branch (`minecraft_version`, `forge_version`, `fabric_api_version`, `neoforge_version`) is the truth, except the 1.20.1 NeoForge cell: that is the release listing the Forge jar for NeoForge when `minecraft_version` is 1.20.1 (`.claude/skills/release/publish_local.py`).
@@ -69,6 +73,15 @@ What differs from `mc-1.21.1`, where the rest of this file says otherwise. `docs
 - The client hooks of verify-loaders cannot call `Minecraft.tell` on 26.1: the version-specific calls live in `scripts/hook/compat/ClientCompat_<variant>.java` (26.1 queues frames with `schedule(wrapRunnable(...))`).
 - The branch is `mc-26.1`, but `minecraft_version` is `26.1.2` (the build target). Its release tag is `mc-26.1.2-v<version>`, like every branch: the tag takes `minecraft_version`, never the branch name. The release skill and `publish_local.py` already do this. `release_game_versions` in `gradle.properties` lists the CurseForge files for 26.1, 26.1.1 and 26.1.2: the jars were verified on each (production servers, `docs/port-26/LOG.md` step 4).
 - NeoForge 26 reads the side with `FMLEnvironment.getDist()` (a method, not the `dist` field). `compile_check.sh 26.1.2` needs no Loom jar: it downloads the Mojang client jar.
+
+## Minecraft 26.2 and 26.3 (`mc-26.2`, `mc-26.3`)
+
+What differs from `mc-26.1`. `docs/port-26.2/LOG.md` and `docs/port-26.3/LOG.md` have the evidence.
+- Java 25, Gradle 9.9.4, the same plugin versions as `mc-26.4`.
+- 26.2: the screen and the overlay are on `Gui`, the title and the spyglass name are in `Hud`. The ritual hand mixes into `ItemInHandRenderer.submitArmWithItem`. The star reading still opens its own render pass, with the new pipeline builder.
+- 26.3: the sky, the ritual hand, the axe item, `drop` and the NeoForge config type are as on `mc-26.4`. `Commands`, the screens and the overlay stay as on 26.2.
+- No bot data, as on 26.4: the self-tests and the client hooks are the feature checks.
+- The client and mock hooks have one `26.2` copy for both versions.
 
 ## Minecraft 26.4 (`mc-26.4`)
 
