@@ -6,8 +6,8 @@ import java.util.Random;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fc;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 
 import github.mrornithorynque.bmh.init.SoundInit;
 

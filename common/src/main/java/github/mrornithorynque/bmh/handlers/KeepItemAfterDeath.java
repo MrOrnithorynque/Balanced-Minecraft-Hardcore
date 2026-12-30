@@ -10,6 +10,7 @@ import github.mrornithorynque.bmh.utilities.BMHGameRules;
 import net.minecraft.server.level.ServerPlayer;
 
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.storage.ValueInput;
@@ -84,7 +85,7 @@ public class KeepItemAfterDeath {
 
             // With a full inventory, the item falls at the feet of the player. An Eternal Item does not despawn.
             if (!serverPlayer.getInventory().add(stack)) {
-                serverPlayer.drop(stack, false);
+                serverPlayer.drop(stack, false, Prediction.SERVER_ONLY);
             }
         }
     }
