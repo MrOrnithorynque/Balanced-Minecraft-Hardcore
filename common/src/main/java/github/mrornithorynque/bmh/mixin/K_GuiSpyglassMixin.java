@@ -10,15 +10,15 @@ import github.mrornithorynque.bmh.client.sky.StarReadingRenderer;
 
 import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.Hud;
 
 /**
  * Through a spyglass, the name of the amulet's star line whose last star the player aims at shows under the centre
  * of the view, where the line does not run (client/sky/StarReadingRenderer.aimedName). It fades in over 2 seconds.
  * Since 26.1 vanilla draws the spyglass through Gui.extractSpyglassOverlay, and only while the player looks through it.
  */
-@Mixin(Gui.class)
+@Mixin(Hud.class)
 public abstract class K_GuiSpyglassMixin {
 
     // Amethyst, the colour of the star lines and of the amulet's starlight, without its alpha.

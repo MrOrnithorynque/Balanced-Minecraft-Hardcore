@@ -39,7 +39,7 @@ public final class PointSignal {
         Minecraft minecraft = Minecraft.getInstance();
 
         // A held click can send the signal again while the screen is open: keep the screen the player types in.
-        if (args.length < 7 || minecraft.screen instanceof PointScreen) {
+        if (args.length < 7 || minecraft.gui.screen() instanceof PointScreen) {
             return true;
         }
 
@@ -48,7 +48,7 @@ public final class PointSignal {
             String name = text(args[3]);
             int used = Integer.parseInt(text(args[4]));
             int max = Integer.parseInt(text(args[5]));
-            minecraft.setScreen(new PointScreen(pos, name.isEmpty() ? null : name, used, max, "bed".equals(text(args[6]))));
+            minecraft.gui.setScreen(new PointScreen(pos, name.isEmpty() ? null : name, used, max, "bed".equals(text(args[6]))));
         } catch (NumberFormatException e) {
             // A malformed signal opens nothing.
         }
@@ -62,7 +62,7 @@ public final class PointSignal {
 
         Minecraft minecraft = Minecraft.getInstance();
 
-        if (minecraft.screen instanceof PointScreen) {
+        if (minecraft.gui.screen() instanceof PointScreen) {
             return;
         }
 
@@ -77,10 +77,10 @@ public final class PointSignal {
                         new BlockPos(Integer.parseInt(text(args[at + 1])), Integer.parseInt(text(args[at + 2])), Integer.parseInt(text(args[at + 3])))));
             }
 
-            if (minecraft.screen instanceof PointListScreen screen) {
+            if (minecraft.gui.screen() instanceof PointListScreen screen) {
                 screen.update(points);
             } else {
-                minecraft.setScreen(new PointListScreen(points, max));
+                minecraft.gui.setScreen(new PointListScreen(points, max));
             }
         } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
             // A malformed signal opens nothing.

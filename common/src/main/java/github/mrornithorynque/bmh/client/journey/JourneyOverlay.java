@@ -188,7 +188,7 @@ public final class JourneyOverlay extends Overlay {
     }
 
     @Override
-    public boolean isPauseScreen() {
+    public boolean isPausing() {
 
         // A pause would also stop the singleplayer server, and with it the terrain the overlay waits for.
         return false;
@@ -209,9 +209,9 @@ public final class JourneyOverlay extends Overlay {
             return;
         }
 
-        if (now < this.darkStart && this.minecraft.screen != null) {
+        if (now < this.darkStart && this.minecraft.gui.screen() != null) {
             // The fade to black: the death screen stays under it. This is the call vanilla makes for a screen.
-            this.minecraft.screen.extractRenderStateWithTooltipAndSubtitles(guiGraphics, mouseX, mouseY, partialTick);
+            this.minecraft.gui.screen().extractRenderStateWithTooltipAndSubtitles(guiGraphics, mouseX, mouseY, partialTick);
         }
 
         // A new layer: the overlay draws in front of the HUD and of the screen it covers, their text included.
@@ -237,7 +237,7 @@ public final class JourneyOverlay extends Overlay {
             drawStars(frame, now, time, sky, camera);
             drawChain(frame, now, time, sky, traced, camera);
             // The whole art goes to the GUI as one element, as 1.21.1's drawManaged drew it as one batch.
-            this.minecraft.gameRenderer.getGameRenderState().guiRenderState.addGuiElement(frame.art);
+            this.minecraft.gameRenderer.gameRenderState().guiRenderState.addGuiElement(frame.art);
             guiGraphics.pose().popMatrix();
 
             // The message stays at the size of the GUI text.
@@ -250,13 +250,13 @@ public final class JourneyOverlay extends Overlay {
     // Moves the timeline on. Returns false when the overlay is done and draws nothing more.
     private boolean update(long now, int width, int height) {
 
-        if (this.minecraft.getOverlay() != this) {
+        if (this.minecraft.gui.overlay() != this) {
             return false;
         }
 
         // The player left the world (disconnect, kick): nothing to show any more.
         if (this.minecraft.level == null || this.minecraft.player == null) {
-            this.minecraft.setOverlay(null);
+            this.minecraft.gui.setOverlay(null);
             return false;
         }
 
@@ -303,7 +303,7 @@ public final class JourneyOverlay extends Overlay {
         }
 
         if (this.dissolveStart >= 0 && now - this.dissolveStart >= DISSOLVE) {
-            this.minecraft.setOverlay(null);
+            this.minecraft.gui.setOverlay(null);
             playSound(SoundInit.BELL_SOUND.get(), 1.0F, 1.0F);
             return false;
         }
@@ -351,7 +351,7 @@ public final class JourneyOverlay extends Overlay {
     // LevelLoadingScreen (ClientPacketListener.handleRespawn opens it), in place of ReceivingLevelScreen.
     private boolean terrainReady(long now) {
 
-        if (this.minecraft.screen instanceof LevelLoadingScreen) {
+        if (this.minecraft.gui.screen() instanceof LevelLoadingScreen) {
             return false;
         }
 
@@ -373,15 +373,15 @@ public final class JourneyOverlay extends Overlay {
     // With no screen open, Minecraft gives the keys and the mouse to the player, who would walk in the dark.
     private void holdInput() {
 
-        if (this.dissolveStart < 0 && this.minecraft.screen == null) {
-            this.minecraft.setScreen(new HoldScreen());
+        if (this.dissolveStart < 0 && this.minecraft.gui.screen() == null) {
+            this.minecraft.gui.setScreen(new HoldScreen());
         }
     }
 
     private void releaseInput() {
 
-        if (this.minecraft.screen instanceof HoldScreen) {
-            this.minecraft.setScreen(null);
+        if (this.minecraft.gui.screen() instanceof HoldScreen) {
+            this.minecraft.gui.setScreen(null);
         }
     }
 
@@ -942,8 +942,8 @@ public final class JourneyOverlay extends Overlay {
         @Override
         public void tick() {
 
-            if (!(this.minecraft.getOverlay() instanceof JourneyOverlay)) {
-                this.minecraft.setScreen(null);
+            if (!(this.minecraft.gui.overlay() instanceof JourneyOverlay)) {
+                this.minecraft.gui.setScreen(null);
             }
         }
     }

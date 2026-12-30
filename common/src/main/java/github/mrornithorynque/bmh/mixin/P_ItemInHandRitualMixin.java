@@ -24,7 +24,7 @@ import net.minecraft.world.item.ItemStack;
 @Mixin(ItemInHandRenderer.class)
 public abstract class P_ItemInHandRitualMixin {
 
-    @Inject(method = "renderArmWithItem", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "submitArmWithItem", at = @At("HEAD"), cancellable = true)
     private void bmh$ritualHand(AbstractClientPlayer player, float partialTick, float pitch, InteractionHand hand, float swing,
             ItemStack stack, float equip, PoseStack poseStack, SubmitNodeCollector buffers, int light, CallbackInfo ci) {
 
