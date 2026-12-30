@@ -25,6 +25,8 @@ The same mod ships for several Minecraft versions. Each version lives on its own
 
 `mc-26.1` (Minecraft 26.1, built against 26.1.2) is ported from `mc-1.21.1` and also has its own sources and build scripts. See the section "Minecraft 26.1" below and `docs/port-26/LOG.md`.
 
+`mc-26.4` (Minecraft 26.4, built against 26.4.1) is ported from `mc-26.1`, with its own sources and build scripts. See the section "Minecraft 26.4" below and `docs/port-26.4/LOG.md`.
+
 | Branch | Minecraft | Forge | Fabric API | NeoForge |
 |---|---|---|---|---|
 | `main` | 1.20.4 | 49.0.31 | 0.97.3+1.20.4 | 20.4.253 |
@@ -34,6 +36,7 @@ The same mod ships for several Minecraft versions. Each version lives on its own
 | `mc-1.20` | 1.20 | 46.0.14 | 0.83.0+1.20 | none |
 | `mc-1.21.1` | 1.21.1 | 52.1.20 | 0.116.17+1.21.1 | 21.1.265 |
 | `mc-26.1` | 26.1 (built on 26.1.2) | 64.1.6 | 0.155.3+26.1.2 | 26.1.2.126 |
+| `mc-26.4` | 26.4 (built on 26.4.1) | 68.0.4 | 0.170.1+26.4.1 | 26.4.1.7-beta |
 
 The table can drift: `gradle.properties` on each branch (`minecraft_version`, `forge_version`, `fabric_api_version`, `neoforge_version`) is the truth, except the 1.20.1 NeoForge cell: that is the release listing the Forge jar for NeoForge when `minecraft_version` is 1.20.1 (`.claude/skills/release/publish_local.py`).
 
@@ -66,6 +69,18 @@ What differs from `mc-1.21.1`, where the rest of this file says otherwise. `docs
 - The client hooks of verify-loaders cannot call `Minecraft.tell` on 26.1: the version-specific calls live in `scripts/hook/compat/ClientCompat_<variant>.java` (26.1 queues frames with `schedule(wrapRunnable(...))`).
 - The branch is `mc-26.1`, but `minecraft_version` is `26.1.2` (the build target). Its release tag is `mc-26.1.2-v<version>`, like every branch: the tag takes `minecraft_version`, never the branch name. The release skill and `publish_local.py` already do this. `release_game_versions` in `gradle.properties` lists the CurseForge files for 26.1, 26.1.1 and 26.1.2: the jars were verified on each (production servers, `docs/port-26/LOG.md` step 4).
 - NeoForge 26 reads the side with `FMLEnvironment.getDist()` (a method, not the `dist` field). `compile_check.sh 26.1.2` needs no Loom jar: it downloads the Mojang client jar.
+
+## Minecraft 26.4 (`mc-26.4`)
+
+What differs from `mc-26.1`. `docs/port-26.4/` has the evidence (`LOG.md`, `agent-client.md`, `agent-hooks.md`).
+- Java 25, Gradle 9.9.4, Loom 1.20.2, ForgeGradle 7.0.42, ModDevGradle 2.0.152. NeoForge for 26.4 has only beta builds.
+- Sky: the star reading draws into vanilla's open sky render pass (a second pass cannot open inside it). The graphics API lives in `com.mojang.renderpearl`.
+- Ritual hand: `FirstPersonHandsAndItemsRenderer.submitArmWithItem` (no more `ItemInHandRenderer`). The spyglass name and the title signals are in `Hud`, the overlay mixin in `Gui`. The journey timeline runs in `Overlay.update`. The needle property registers in a client registry, at the end of `bootstrap`.
+- `AxeItem` is gone: `EternalAxeItem` is an `Item` with `properties.axe(...)`, and the `BLOCK_TRANSFORMER` component strips and scrapes. It goes through `hurtAndBreak`, so the wear cap holds.
+- `Commands` takes a consumer: BMH's commands register at the end of `registerVanillaCommands`.
+- NeoForge renames `ModConfig.Type.COMMON` to `LOCAL`. BMH names the file, so it stays `config/bmh-common.toml`.
+- `player.drop` takes a `Prediction`: `PREDICTED` when both sides run the drop, `SERVER_ONLY` else.
+- No bot data: minecraft-data 3.120.0 knows 26.1 only. The verify scripts skip the bots on 26.4 (`has_bot_data` in `lib.sh`), so the bot checks do not run there. Self-tests with mock players cover their server side (Echo Sense, Echo Strike, the totem nerf, the anvil awakening, the amulet scenario). No check there sends a real network packet between a client and a server.
 
 To port to another Minecraft version, use the `port-minecraft-version` skill.
 
