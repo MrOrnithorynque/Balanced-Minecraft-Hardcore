@@ -14,6 +14,7 @@ OLD=$1; OMC=$2; NEW=$3; NMC=$4; L=$5; LABEL=$6
 SCRIPTS=$(cd "$(dirname "$0")" && pwd)
 BMH_PORT=${BMH_UPGRADE_PORT:-25619}   # lib.sh reads BMH_PORT
 . "$SCRIPTS/lib.sh"
+for v in "$OMC" "$NMC"; do has_bot_data "$v" || { echo "upgrade test skipped: $(no_bot_word "$v")"; exit 2; }; done
 need_bots
 OJH=$(jdk_for "$OMC") || exit 2
 NJH=$(jdk_for "$NMC") || exit 2

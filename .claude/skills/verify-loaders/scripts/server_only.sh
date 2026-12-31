@@ -10,6 +10,7 @@ set -u
 LABEL=$1; MCV=$2; L=$3; BOT=$4; NAME=$5
 SCRIPTS=$(cd "$(dirname "$0")" && pwd)
 . "$SCRIPTS/lib.sh"
+has_bot_data "$MCV" || { echo "$LABEL $L $NAME: skipped, $(no_bot_word "$MCV")"; exit 0; }
 need_bots
 case "$BOT" in /*) ;; *) BOT=$SCRIPTS/$BOT ;; esac
 WT=$REPO/.claude/worktrees/verify-$LABEL

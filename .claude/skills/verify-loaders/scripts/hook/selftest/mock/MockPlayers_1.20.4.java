@@ -71,7 +71,22 @@ public final class MockPlayers {
         CHANNELS.put(player.getUUID(), channel);
         channel.attr(Connection.ATTRIBUTE_SERVERBOUND_PROTOCOL).set(ConnectionProtocol.PLAY.codec(PacketFlow.SERVERBOUND));
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        endJoinImmunity(player);
         return player;
+    }
+
+    /**
+     * Ends the damage immunity of a join (spawnInvulnerableTime, 60 ticks), as the 26.x copies do with their "loaded"
+     * packet: a test can damage the player at once. A respawn keeps its immunity, which RespawnTest reads.
+     */
+    private static void endJoinImmunity(ServerPlayer player) {
+        try {
+            java.lang.reflect.Field field = ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
+            field.setAccessible(true);
+            field.setInt(player, 0);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     public static ServerPlayer respawn(MinecraftServer server, ServerPlayer player) {
@@ -227,5 +242,77 @@ public final class MockPlayers {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** The block of a red bed (26.4 groups the colored blocks). */
+    public static net.minecraft.world.level.block.Block redBed() {
+        return net.minecraft.world.level.block.Blocks.RED_BED;
+    }
+
+    /** Fires vanilla's tick advancement trigger for a player (26.4 moved the class of the triggers). */
+    public static void triggerTick(ServerPlayer player) {
+        net.minecraft.advancements.CriteriaTriggers.TICK.trigger(player);
+    }
+
+    /** Damages an entity, as the server does it. */
+    public static void hurt(Entity target, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        target.hurt(source, amount);
+    }
+
+    /** A cow without AI, added to the level: a mob that can hold a totem. */
+    public static LivingEntity cow(ServerLevel level, double x, double y, double z) {
+        net.minecraft.world.entity.animal.Cow cow = EntityType.COW.create(level);
+        cow.moveTo(x, y, z, 0, 0);
+        cow.setNoAi(true);
+        level.addFreshEntity(cow);
+        return cow;
+    }
+
+    /** The item tag of a stack as SNBT text, or "" when it has none. */
+    public static String customDataText(ItemStack stack) {
+        net.minecraft.nbt.CompoundTag tag = stack.getTag();
+        return tag == null ? "" : tag.toString();
+    }
+
+    /** The text of an action bar packet, or null for any other packet. */
+    public static Component overlayText(Packet<?> packet) {
+        if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket bar) return bar.getText();
+        if (packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket chat && chat.overlay()) return chat.content();
+        return null;
+    }
+
+    /** The text of a chat packet (not the action bar), or null for any other packet. */
+    public static Component chatText(Packet<?> packet) {
+        return packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket chat && !chat.overlay()
+                ? chat.content()
+                : null;
+    }
+
+    /**
+     * Runs a command (no slash) with the command source of this player, as the server does for a command that its client
+     * sends. It skips the chat checks of the connection, which never ticks for a mock player.
+     */
+    public static void command(ServerPlayer player, String command) {
+        player.server.getCommands().performPrefixedCommand(player.createCommandSourceStack(), command);
+    }
+
+    /** Sets the time of the Overworld, in ticks since the world began. */
+    public static void setDayTime(MinecraftServer server, long ticks) {
+        server.overworld().setDayTime(ticks);
+    }
+
+    /** The time of the Overworld, in ticks since the world began. */
+    public static long dayTime(ServerLevel level) {
+        return level.getDayTime();
+    }
+
+    /** The key of vanilla's daylight cycle rule. */
+    public static Object advanceTimeRule() {
+        return GameRules.RULE_DAYLIGHT;
+    }
+
+    /** A number key press on a menu slot: the slot and the hotbar slot swap their stacks. */
+    public static void swapWithHotbar(AbstractContainerMenu menu, int slot, int hotbar, ServerPlayer player) {
+        menu.clicked(slot, hotbar, ClickType.SWAP, player);
     }
 }
