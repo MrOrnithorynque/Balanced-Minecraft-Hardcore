@@ -73,7 +73,7 @@ public final class JourneySmoke {
                 pressMillis = System.currentTimeMillis();
             }
         } else if (ticks == 140 && !IMMEDIATE) {
-            log("death screen open=" + (mc.screen instanceof DeathScreen) + " screen=" + name(mc.screen));
+            log("death screen open=" + (ClientCompat.screen(mc) instanceof DeathScreen) + " screen=" + name(ClientCompat.screen(mc)));
             shot(mc, "journey-0-death.png");
         } else if (ticks == 150 && !IMMEDIATE) {
             pressRespawn(mc);
@@ -82,7 +82,7 @@ public final class JourneySmoke {
         }
 
         if (RELOAD && pressTick >= 0 && ticks == pressTick + 4) {
-            log("reloading resources, overlay=" + name(mc.getOverlay()));
+            log("reloading resources, overlay=" + name(ClientCompat.overlay(mc)));
             mc.reloadResourcePacks();
         }
 
@@ -92,11 +92,11 @@ public final class JourneySmoke {
                 shot(mc, String.format("journey-1-%03d.png", frame++));
             }
             if (since % 5 == 0 || since < 12) {
-                log("t+" + (System.currentTimeMillis() - pressMillis) + "ms overlay=" + name(mc.getOverlay()) + " screen="
-                        + name(mc.screen) + " respawned=" + (mc.player != deadPlayer) + " pos=" + pos(mc.player)
+                log("t+" + (System.currentTimeMillis() - pressMillis) + "ms overlay=" + name(ClientCompat.overlay(mc)) + " screen="
+                        + name(ClientCompat.screen(mc)) + " respawned=" + (mc.player != deadPlayer) + " pos=" + pos(mc.player)
                         + " tickCount=" + mc.player.tickCount + " paused=" + mc.isPaused() + " waiting=" + waiting());
             }
-            if (since > 10 && mc.getOverlay() == null && mc.player != deadPlayer) {
+            if (since > 10 && ClientCompat.overlay(mc) == null && mc.player != deadPlayer) {
                 endTick = ticks;
                 log("overlay gone at t+" + (System.currentTimeMillis() - pressMillis) + "ms pos=" + pos(mc.player));
             }
@@ -112,7 +112,7 @@ public final class JourneySmoke {
             }
             if (ticks == endTick + 39) {
                 log("final respawned=" + (mc.player != deadPlayer) + " alive=" + mc.player.isAlive() + " screen="
-                        + name(mc.screen) + " overlay=" + name(mc.getOverlay()) + " pos=" + pos(mc.player));
+                        + name(ClientCompat.screen(mc)) + " overlay=" + name(ClientCompat.overlay(mc)) + " pos=" + pos(mc.player));
             }
             if (ticks == endTick + 40) {
                 log("stopping");
@@ -145,15 +145,15 @@ public final class JourneySmoke {
     }
 
     private static void pressRespawn(Minecraft mc) {
-        if (!(mc.screen instanceof DeathScreen deathScreen)) {
-            log("no death screen to press (screen=" + name(mc.screen) + ")");
+        if (!(ClientCompat.screen(mc) instanceof DeathScreen deathScreen)) {
+            log("no death screen to press (screen=" + name(ClientCompat.screen(mc)) + ")");
             return;
         }
         for (GuiEventListener child : deathScreen.children()) {
             if (child instanceof Button button && button.getMessage().equals(Component.translatable("deathScreen.respawn"))) {
                 log("pressing Respawn (active=" + button.active + ")");
                 ClientCompat.press(button);
-                log("after press: overlay=" + name(mc.getOverlay()) + " button active=" + button.active);
+                log("after press: overlay=" + name(ClientCompat.overlay(mc)) + " button active=" + button.active);
                 return;
             }
         }
