@@ -69,11 +69,11 @@ public final class SmokeClient {
         } else if (ticks == 185) {
             shot(mc, "bmh-smoke-1-hud.png");
         } else if (ticks == 195) {
-            mc.options.hideGui = true;
+            ClientCompat.hideHud(mc, true);
         } else if (ticks == 205) {
             shot(mc, "bmh-smoke-2-sky.png");
         } else if (ticks == 215) {
-            mc.options.hideGui = false;
+            ClientCompat.hideHud(mc, false);
             // The Eternal Sword (hotbar slot 1) in the hand: its 20x20 model there, its 16x16 one in the hotbar.
             ClientCompat.selectSlot(mc, 1);
             run(server, "gamemode survival @a", "effect clear @a");
