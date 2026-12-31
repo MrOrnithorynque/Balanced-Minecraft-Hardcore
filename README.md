@@ -210,3 +210,5 @@ Most of the features are not actives when in creative mod.
 ## Loaders
 
 Available for Forge and Fabric (Fabric needs [Fabric API](https://modrinth.com/mod/fabric-api)), from Minecraft 1.20 to 1.20.4, 1.21.1, 26.1 to 26.1.2, 26.2, 26.3, and 26.4 to 26.4.1. NeoForge: 1.20.1 (the Forge version), 1.20.4, 1.21.1, 26.1 to 26.1.2, 26.2, 26.3 and 26.4 to 26.4.1 (NeoForge for 26.4 is in beta).
+
+**Horizon:** BMH is also on [Horizon](https://playhorizon.dev), Minecraft rewritten in Rust, for Minecraft 26.4.1. Get it in the Horizon launcher: search for Balanced Minecraft Hardcore. Its source is on the [`horizon-26.3` branch](https://github.com/MrOrnithorynque/Balanced-Minecraft-Hardcore/tree/horizon-26.3). Tested on macOS (Apple Silicon) only.
