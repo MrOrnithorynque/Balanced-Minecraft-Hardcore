@@ -7,6 +7,8 @@ import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Overlay;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
@@ -124,5 +126,20 @@ final class ClientCompat {
         mc.getItemModelResolver().updateForTopItem(state, stack, context, mc.level, mc.player, 0);
         Material.Baked material = state.pickParticleMaterial(RandomSource.create(0));
         return material == null ? "none" : material.sprite().contents().name().toString();
+    }
+
+    /** The open screen, or null. */
+    static Screen screen(Minecraft mc) {
+        return mc.screen;
+    }
+
+    /** The overlay above the screen and the HUD, or null. */
+    static Overlay overlay(Minecraft mc) {
+        return mc.getOverlay();
+    }
+
+    /** Hides or shows the HUD, like the F1 key. */
+    static void hideHud(Minecraft mc, boolean hidden) {
+        mc.options.hideGui = hidden;
     }
 }
