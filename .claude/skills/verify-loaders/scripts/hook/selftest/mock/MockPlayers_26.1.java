@@ -335,7 +335,7 @@ public final class MockPlayers {
      */
     private static void decayCommandSpam(ServerGamePacketListenerImpl connection) {
         try {
-            java.lang.reflect.Field field = ServerGamePacketListenerImpl.class.getDeclaredField("commandSpamThrottler");
+            java.lang.reflect.Field field = ServerGamePacketListenerImpl.class.getDeclaredField("chatSpamThrottler");
             field.setAccessible(true);
             net.minecraft.util.TickThrottler throttler = (net.minecraft.util.TickThrottler) field.get(connection);
             for (int i = 0; i < 20; i++) throttler.tick();

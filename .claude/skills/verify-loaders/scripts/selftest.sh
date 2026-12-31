@@ -86,7 +86,8 @@ GREEN=1
 for L in $LOADERS; do
   take_lock; take_slot
   RUN="$WT/$L/run"; rm -rf "$RUN/world"
-  write_server_properties "$RUN" spawn-monsters=false "motd=bmh self-test"
+  # No structures: a flat world has villages, and a mock or a mob inside a wall loses health (seen on one seed in six).
+  write_server_properties "$RUN" spawn-monsters=false generate-structures=false "motd=bmh self-test"
   LOG="$OUT/selftest-$L.log"
   ( cd "$WT" && BMH_SELFTEST=1 JAVA_HOME=$JH sh ./gradlew ":$L:runServer" --max-workers=2 ) > "$LOG" 2>&1 &
   GPID=$!; UP=0; END=0; BOOT_START=$(date +%s)
