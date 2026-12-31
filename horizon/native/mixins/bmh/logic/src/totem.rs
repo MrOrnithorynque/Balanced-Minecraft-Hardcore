@@ -71,6 +71,42 @@ pub fn refuses_pickup<'a>(item: &str, carried: impl IntoIterator<Item = &'a str>
 }
 
 // ---------------------------------------------------------------------------------------------
+// T4: the item of the totem animation
+// ---------------------------------------------------------------------------------------------
+
+/// What the local player carries at one moment, as far as the totem animation needs it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Carried {
+    pub undying_in_hand: bool,
+    pub totem_anywhere: bool,
+    pub dormant_in_hand: bool,
+}
+
+/// Reads `Carried` from the item ids of the two hands and of the inventory.
+pub fn carried<'a>(
+    hands: impl IntoIterator<Item = &'a str>,
+    inventory: impl IntoIterator<Item = &'a str>,
+) -> Carried {
+    let mut carried = Carried { totem_anywhere: inventory.into_iter().any(is_totem), ..Carried::default() };
+    for item in hands {
+        carried.undying_in_hand |= item == "minecraft:totem_of_undying";
+        carried.totem_anywhere |= is_totem(item);
+        carried.dormant_in_hand |= item == ids::SLEEPING_TOTEM;
+    }
+    carried
+}
+
+/// True when the animation must show the Totem of Eternity (I_ClientPacketListenerTotemMixin.java). `shown` is
+/// the item that the game picked: the vanilla totem when it found no protector. The server can replace the totem
+/// before the animation starts, so `before` (the last client tick) counts as much as `now`.
+pub fn shows_eternal_totem(shown: &str, before: Carried, now: Carried) -> bool {
+    shown == "minecraft:totem_of_undying"
+        && !before.undying_in_hand
+        && !now.undying_in_hand
+        && [before, now].iter().any(|c| c.totem_anywhere || c.dormant_in_hand)
+}
+
+// ---------------------------------------------------------------------------------------------
 // T1: the tooltip lines
 // ---------------------------------------------------------------------------------------------
 
@@ -282,6 +318,21 @@ mod tests {
         assert_eq!(extra_slots(&found), [9, -106]);
         assert!(extra_slots(&[]).is_empty());
         assert!(extra_slots(&[4]).is_empty());
+    }
+
+    #[test]
+    fn the_animation_shows_the_totem_that_saved() {
+        let none = Carried::default();
+        let pocket = carried([], [ids::TOTEM_OF_ETERNITY]);
+        let ritual = carried([ids::SLEEPING_TOTEM], []);
+        let undying = carried(["minecraft:totem_of_undying"], [ids::TOTEM_OF_ETERNITY]);
+        let shown = "minecraft:totem_of_undying";
+        assert!(shows_eternal_totem(shown, pocket, none));
+        assert!(shows_eternal_totem(shown, ritual, ritual));
+        assert!(!shows_eternal_totem(shown, none, none));
+        assert!(!shows_eternal_totem(shown, undying, none));
+        assert!(!shows_eternal_totem(shown, none, undying));
+        assert!(!shows_eternal_totem("minecraft:stick", pocket, pocket));
     }
 
     #[test]

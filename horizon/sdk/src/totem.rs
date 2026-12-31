@@ -3,8 +3,8 @@ use std::sync::{Mutex, OnceLock};
 
 use crate::logic::{ids, respawn, totem};
 use mod_api::{
-    ActiveEffect, ClientHost, Flow, Identifier, ItemPart, ItemStack, LivingDeathEvent,
-    LivingUseTotemEvent, Registrar, ServerHost, StatType, Text, TooltipEvent,
+    ActiveEffect, ClientHost, Flow, Hand, Identifier, ItemActivationEvent, ItemPart, ItemStack,
+    LivingDeathEvent, LivingUseTotemEvent, Registrar, ServerHost, StatType, Text, TooltipEvent,
 };
 
 use crate::respawn::player_by_entity;
@@ -23,6 +23,63 @@ fn pending() -> std::sync::MutexGuard<'static, Pending> {
         .get_or_init(Mutex::default)
         .lock()
         .unwrap_or_else(|error| error.into_inner())
+}
+
+/// What the local player carried at the end of the last client tick.
+static CARRIED: Mutex<totem::Carried> = Mutex::new(totem::Carried {
+    undying_in_hand: false,
+    totem_anywhere: false,
+    dormant_in_hand: false,
+});
+
+fn lock_carried() -> std::sync::MutexGuard<'static, totem::Carried> {
+    CARRIED.lock().unwrap_or_else(|error| error.into_inner())
+}
+
+fn carried_now(host: &dyn ClientHost) -> totem::Carried {
+    let Some(player) = host.local_player() else {
+        return totem::Carried::default();
+    };
+    let hands: Vec<_> = host
+        .living(player.entity())
+        .map(|living| {
+            [Hand::Main, Hand::Off]
+                .into_iter()
+                .filter_map(|hand| living.hand_item(host, hand))
+                .collect()
+        })
+        .unwrap_or_default();
+    // `inventory_slots` answers only on the server. `inventory` also reads the local player on a client.
+    let inventory = player.inventory(host).unwrap_or_default();
+    let hands: Vec<_> = hands.iter().map(|stack| stack.item().id(host)).collect();
+    let inventory: Vec<_> = inventory
+        .iter()
+        .map(|stack| stack.item().id(host))
+        .collect();
+    totem::carried(
+        hands.iter().map(|id| &**id),
+        inventory.iter().map(|id| &**id),
+    )
+}
+
+pub(super) fn client_tick(host: &dyn ClientHost) {
+    let carried = carried_now(host);
+    *lock_carried() = carried;
+}
+
+/// The game shows the vanilla totem when no hand item protects. Show the Totem of Eternity
+/// when it saved the player, or when the moon ritual woke it.
+pub(super) fn item_activation(host: &dyn ClientHost, event: &mut ItemActivationEvent<'_>) {
+    let before = *lock_carried();
+    let shown = event.stack.item().id(host);
+    if !totem::shows_eternal_totem(&shown, before, carried_now(host)) {
+        return;
+    }
+    if let Some(key) =
+        Identifier::parse_namespaced(ids::TOTEM_OF_ETERNITY).and_then(|id| host.item_key(&id))
+    {
+        *event.stack = ItemStack::of(key);
+    }
 }
 
 /// The tooltip of the four totem items: the lines of `totem::tooltip`, under the name.

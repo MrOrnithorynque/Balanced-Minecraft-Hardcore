@@ -71,7 +71,6 @@ It writes the server and client logs and the result of each check.
 
 - A hopper cannot put a second Totem of Eternity in a container. A dropper can, and the mod puts the totem back in the dropper in the same tick. A hopper into a chest minecart, a hopper minecart or a chest boat is checked too. A hopper block does not pick up a second totem from the ground. A hopper minecart is not checked when it takes the item itself: it can take a second totem from the container above it or from the ground. For the container, Horizon's hooks do not name the minecart. For the ground, `hopper_pickup_item` does not run for a minecart.
 - Horizon gives each mod one screen, and its id is the mod id. The amulet screens and the screen that holds the input during the journey share it (`sdk/src/screen.rs`).
-- A pocket save uses Horizon's vanilla totem sprite during the activation animation.
 - The package holds no Minecraft picture. The three totems, the filled Eternal Bundle and the Eternal tools hold parts of Minecraft pictures with other colors, so the player's game makes them at load time (`sdk/src/recolor.rs`, sprite source `bmh:recolor`). To change one, read "The pictures made at load time" in `horizon/content/NOTES.md`.
 - The journey draws over the death screen and the HUD. Horizon's file loading and resource reload overlays use a different hook.
 - The compass uses the local player's view. The constellation uses one color per triangle.

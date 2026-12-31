@@ -183,7 +183,17 @@ impl Hooks for Bmh {
     ) {
         amulet::client::tick(host);
         ritual::client_tick(host);
+        totem::client_tick(host);
         settings::sync_page(host);
+    }
+
+    fn item_activation(
+        &self,
+        host: &dyn mod_api::ClientHost,
+        event: &mut mod_api::ItemActivationEvent<'_>,
+    ) -> Flow {
+        totem::item_activation(host, event);
+        Flow::Continue
     }
 
     fn client_level_unload(
