@@ -26,7 +26,7 @@ Use `cargo-horizon-mod` from the pinned Horizon build and Rust 1.99.1.
 python3 horizon/tools/package-sdk.py --checker /path/to/cargo-horizon-mod
 ```
 
-This writes `horizon/build/bmh-1.9.0-horizon-26.4.1.hmod`.
+This writes `horizon/build/bmh-1.10.0-horizon-26.4.1.hmod`.
 It copies the shared Rust logic, assets, and data into a temporary project.
 The Horizon tool checks the package before the script installs it in the output folder.
 
@@ -51,7 +51,7 @@ python3 horizon/tools/test-dedicated.py --multiplayer \
   --launcher /path/to/horizon-launcher \
   --bin-dir /path/to/launcher/versions/native-fbf1ec3-BUILD \
   --resources /path/to/prepared/resources/26.4.1 \
-  --package horizon/build/bmh-1.9.0-horizon-26.4.1.hmod \
+  --package horizon/build/bmh-1.10.0-horizon-26.4.1.hmod \
   --out horizon/build/test-results
 ```
 
@@ -61,7 +61,8 @@ It writes the server and client logs and the result of each check.
 
 ## Current differences
 
-- A hopper cannot put a second Totem of Eternity in a container. A dropper can, and the mod puts the totem back in the dropper in the same tick. A hopper into a chest minecart or a chest boat is not checked.
+- A hopper cannot put a second Totem of Eternity in a container. A dropper can, and the mod puts the totem back in the dropper in the same tick. A hopper into a chest minecart, a hopper minecart or a chest boat is checked too. A hopper block does not pick up a second totem from the ground. A hopper minecart is not checked when it takes the item itself: it can take a second totem from the container above it or from the ground. For the container, Horizon's hooks do not name the minecart. For the ground, `hopper_pickup_item` does not run for a minecart.
+- Horizon gives each mod one screen, and its id is the mod id. The amulet screens and the screen that holds the input during the journey share it (`sdk/src/screen.rs`).
 - A pocket save uses Horizon's vanilla totem sprite during the activation animation.
 - The journey draws over the death screen and the HUD. Horizon's file loading and resource reload overlays use a different hook.
 - The compass uses the local player's view. The constellation uses one color per triangle.

@@ -22,6 +22,7 @@ mod homecoming;
 mod journey;
 mod respawn;
 mod ritual;
+mod screen;
 mod settings;
 mod totem;
 mod totem_placement;
@@ -137,6 +138,22 @@ impl Hooks for Bmh {
         event: &mut mod_api::InventoryMoveItemEvent<'_>,
     ) -> Flow {
         totem_placement::hopper_move(host, event)
+    }
+
+    fn hopper_pickup_item(
+        &self,
+        level: &dyn LevelHost,
+        event: &mut mod_api::HopperPickupItemEvent<'_>,
+    ) -> Flow {
+        totem_placement::hopper_pickup(level, event)
+    }
+
+    fn hopper_inventory_search(
+        &self,
+        host: &mut dyn ServerHost,
+        event: &mut mod_api::HopperInventorySearchEvent,
+    ) {
+        totem_placement::hopper_search(host, event);
     }
 
     fn validate_tickets(&self, _host: &mut dyn ServerHost, event: &mut ValidateTicketsEvent<'_>) {

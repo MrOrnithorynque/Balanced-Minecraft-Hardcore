@@ -73,8 +73,8 @@ pub const KEY_LIST_SPAWN: &str = "bmh.point.list.spawn";
 pub const KEY_CANCEL: &str = "gui.cancel";
 pub const KEY_DONE: &str = "gui.done";
 
-/// The id of the amulet's own screen (`native_mod_screen_open`). It is not the journey's `bmh`, so the
-/// two screens never take each other's input.
+/// The id of the amulet's own screen in the old native port only. The SDK accepts no screen id but the
+/// mod id, so the package uses `sdk/src/screen.rs`.
 pub const SCREEN_ID: &str = "bmh:amulet";
 
 // ---------------------------------------------------------------------------------------------

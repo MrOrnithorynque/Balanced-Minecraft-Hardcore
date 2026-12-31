@@ -62,6 +62,17 @@ pub(crate) fn record_death(host: &dyn ServerHost, player: PlayerRef) {
     );
 }
 
+/// The Eternal Items of an earlier death that still wait for the respawn.
+pub(crate) fn waiting_items(host: &mut dyn ServerHost, uuid: u128) -> usize {
+    match KEPT.get_existing(host.attachments(), Holder::Player(uuid)) {
+        Ok(Some(kept)) => match kept.get(&KEPT_ITEMS.into()) {
+            Some(Tag::List(items)) => items.len(),
+            _ => 0,
+        },
+        _ => 0,
+    }
+}
+
 pub(crate) fn on_living_drops(host: &mut dyn ServerHost, event: &mut LivingDropsEvent<'_>) {
     if event.kind != "minecraft:player" || event.cancelled {
         return;

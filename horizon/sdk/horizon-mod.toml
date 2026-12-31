@@ -1,6 +1,6 @@
 id = "bmh"
 name = "Balanced Minecraft Hardcore"
-version = "1.9.0"
+version = "1.10.0"
 description = "Death sends you on a distant respawn. Keep your Eternal Items and find your way home."
 authors = ["MrOrnithorynque"]
 license = "Apache-2.0"

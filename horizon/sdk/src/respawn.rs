@@ -71,7 +71,7 @@ pub(super) fn player_by_entity(host: &dyn ServerHost, entity: u32) -> Option<Pla
         .find(|player| player.entity().id() == entity)
 }
 
-pub(super) fn record_inventory(host: &dyn ServerHost, event: &LivingDeathEvent<'_>) {
+pub(super) fn record_inventory(host: &mut dyn ServerHost, event: &LivingDeathEvent<'_>) {
     if !settings::rule(host, Rule::RandomDeathSpawnPoint) || event.kind != "minecraft:player" {
         return;
     }
@@ -83,6 +83,9 @@ pub(super) fn record_inventory(host: &dyn ServerHost, event: &LivingDeathEvent<'
         .iter()
         .filter(|(_, stack)| crate::logic::ids::is_eternal(&stack.item().id(host)))
         .count();
+    // A player who left on the death screen dies again at the next login. The Eternal Items of the
+    // death are then in the kept list, not in the inventory (RespawnPositionHandler.java:235).
+    let count = count + crate::combat::eternal_support::waiting_items(host, player.uuid());
     state().deaths.insert(player.uuid(), count as i32);
 }
 

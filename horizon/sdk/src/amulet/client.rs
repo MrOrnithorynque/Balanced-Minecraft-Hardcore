@@ -12,6 +12,7 @@ use mod_api::{
 };
 
 use super::{OVERWORLD, in_overworld};
+use crate::screen::{self, Owner};
 
 pub(crate) const NORTH: &str = "bmh:north";
 
@@ -65,7 +66,7 @@ pub(super) fn receive(host: &dyn ClientHost, signal: AmuletSignal) {
 }
 
 pub(crate) fn tick(host: &mut dyn ClientHost) {
-    let own_screen = host.mod_screen() == Some(logic::SCREEN_ID);
+    let own_screen = screen::is_open(host, Owner::Amulet);
     let (pending, action) = {
         let mut screens = SCREENS.lock().unwrap_or_else(|error| error.into_inner());
         if !own_screen {
@@ -75,7 +76,7 @@ pub(crate) fn tick(host: &mut dyn ClientHost) {
     };
     if own_screen && let Some(action) = action {
         match action {
-            Action::Close => host.mod_screen_close(logic::SCREEN_ID),
+            Action::Close => screen::close(host, Owner::Amulet),
             Action::Request(request, close) => {
                 if let Err(error) = host.send_payload_to_server(
                     &PayloadId(AMULET_CHANNEL.into()),
@@ -83,7 +84,7 @@ pub(crate) fn tick(host: &mut dyn ClientHost) {
                 ) {
                     eprintln!("[BMH] Could not send the amulet point request: {error:?}");
                 } else if close {
-                    host.mod_screen_close(logic::SCREEN_ID);
+                    screen::close(host, Owner::Amulet);
                 }
             }
         }
@@ -91,7 +92,7 @@ pub(crate) fn tick(host: &mut dyn ClientHost) {
     let Some((received, signal)) = pending else {
         return;
     };
-    if host.mod_screen() != Some(logic::SCREEN_ID) && !host.mod_screen_open(logic::SCREEN_ID) {
+    if !screen::open(host, Owner::Amulet) {
         if host.millis().saturating_sub(received) < 2_000 {
             let mut screens = SCREENS.lock().unwrap_or_else(|error| error.into_inner());
             if screens.pending.is_none() {
@@ -159,7 +160,7 @@ pub(crate) fn tick(host: &mut dyn ClientHost) {
 }
 
 fn with_page<T>(host: &dyn ClientHost, f: impl FnOnce(&mut Page) -> T) -> Option<T> {
-    if host.mod_screen() != Some(logic::SCREEN_ID) {
+    if !screen::is_open(host, Owner::Amulet) {
         return None;
     }
     let mut page = SCREENS
@@ -227,12 +228,17 @@ fn flow(handled: bool, action: Option<Action>) -> Flow {
 pub(crate) fn click(host: &dyn ClientHost, event: &ScreenMouseButtonPressedPreEvent<'_>) -> Flow {
     let (handled, action) = with_page(host, |page| match page {
         Page::Naming(naming) => {
+            let focused = naming.widgets.focused();
             let outcome = naming.widgets.mouse_pressed(
                 host,
                 event.screen.mouse,
                 event.button,
                 event.modifiers,
             );
+            // Horizon drops the focus on a click beside the widgets. Minecraft keeps it.
+            if !outcome.handled() {
+                naming.widgets.set_focus(host, focused);
+            }
             (outcome.handled(), naming_result(naming, outcome))
         }
         Page::List(list) if event.button == 0 => {

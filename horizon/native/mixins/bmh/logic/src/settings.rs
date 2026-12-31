@@ -327,14 +327,14 @@ pub fn config_text(config: Config) -> String {
     )
 }
 
-/// The values of a config file. A key that is missing, is no integer or is outside its range gets
-/// its default: `ModConfigSpec` corrects such a value to the default of the key.
+/// The values of a config file. A number outside its range takes the nearest limit, and a key that is
+/// missing or holds no number gets its default, as `ModConfigSpec` does (`Range.correct`).
 pub fn parse_config(text: &str) -> Config {
     parse_config_checked(text).0
 }
 
 /// The values of a config file, and whether the file holds a value that was corrected: a known key
-/// whose value is no integer or is outside its range. A missing key is not a correction, and nor is
+/// whose value is no number or is outside its range. A missing key is not a correction, and nor is
 /// a minimum above the maximum (the Java mod keeps it too). NeoForge's `ModConfigSpec` writes the
 /// corrected file back, so the module does the same once when this answers true.
 pub fn parse_config_checked(text: &str) -> (Config, bool) {
@@ -354,10 +354,13 @@ pub fn parse_config_checked(text: &str) -> (Config, bool) {
         }
         // A comment may follow the value on the same line.
         let value = value.split('#').next().unwrap_or("").trim();
-        let Some(value) = value.parse::<i32>().ok().filter(|value| in_range(key, *value)) else {
+        let Some(number) = parse_number(value) else {
             corrected = true;
             continue;
         };
+        let (min, max) = range(key);
+        let value = number.clamp(min.into(), max.into()) as i32;
+        corrected |= number < min.into() || number > max.into();
         match key {
             KEY_MIN_DISTANCE => config.min_distance = value,
             KEY_MAX_DISTANCE => config.max_distance = value,
@@ -367,12 +370,17 @@ pub fn parse_config_checked(text: &str) -> (Config, bool) {
     (config, corrected)
 }
 
-/// True when `value` is inside the range of the config key `key`.
-fn in_range(key: &str, value: i32) -> bool {
+/// A TOML number, whole or not, with its `_` separators.
+fn parse_number(value: &str) -> Option<f64> {
+    value.replace('_', "").parse().ok().filter(|number: &f64| number.is_finite())
+}
+
+/// The lowest and the highest value of the config key `key`.
+fn range(key: &str) -> (i32, i32) {
     if key == KEY_MAX_POINTS {
-        (Config::MIN_AMULET_POINTS..=Config::MAX_AMULET_POINTS).contains(&value)
+        (Config::MIN_AMULET_POINTS, Config::MAX_AMULET_POINTS)
     } else {
-        (Config::MIN_DISTANCE..=Config::MAX_DISTANCE).contains(&value)
+        (Config::MIN_DISTANCE, Config::MAX_DISTANCE)
     }
 }
 
@@ -1112,9 +1120,14 @@ mod tests {
     }
 
     #[test]
-    fn a_config_value_outside_its_range_gets_its_default() {
+    fn a_config_value_outside_its_range_takes_the_nearest_limit() {
         let text = "minDistanceFromBed = 100\nmaxDistanceFromBed = 9000000\nmaxAmuletPoints = 0\n";
-        assert_eq!(parse_config(text), Config::DEFAULT);
+        let limits = Config { min_distance: 5000, max_distance: 200_000, max_amulet_points: 1 };
+        assert_eq!(parse_config(text), limits);
+        // Larger than an i32, and a negative number.
+        let text = "minDistanceFromBed = -1\nmaxDistanceFromBed = 99999999999\nmaxAmuletPoints = 17\n";
+        let limits = Config { max_amulet_points: 16, ..limits };
+        assert_eq!(parse_config(text), limits);
         let text = "minDistanceFromBed = 200000\nmaxDistanceFromBed = 5000\nmaxAmuletPoints = 16\n";
         // Both are in range, so min above max stays: the respawn area handles it.
         let config = parse_config(text);
@@ -1245,7 +1258,7 @@ mod tests {
 
     #[test]
     fn a_corrected_config_value_is_told() {
-        // A value outside the range, and a value that is no integer, are corrections.
+        // A value outside the range, and a value that is no number, are corrections.
         let (config, corrected) = parse_config_checked("minDistanceFromBed = 3000\n");
         assert_eq!(config, Config::DEFAULT);
         assert!(corrected);
@@ -1253,7 +1266,8 @@ mod tests {
         assert!(parse_config_checked("maxAmuletPoints = 99").1);
         assert!(parse_config_checked("maxAmuletPoints = 0").1);
         assert!(parse_config_checked("minDistanceFromBed = abc").1);
-        assert!(parse_config_checked("minDistanceFromBed = 5000.0").1);
+        // A decimal number in the range is no correction: Java cuts its decimals when it reads it.
+        assert_eq!(parse_config_checked("minDistanceFromBed = 7_000.9"), (Config { min_distance: 7000, ..Config::DEFAULT }, false));
         // A good value keeps its place and is no correction.
         let (config, corrected) = parse_config_checked(&config_text(Config::DEFAULT));
         assert_eq!(config, Config::DEFAULT);
@@ -1276,11 +1290,12 @@ mod tests {
         let (config, corrected) = parse_config_checked(text);
         assert!(corrected);
         let written = config_text(config);
-        assert_eq!(parse_config_checked(&written), (Config::DEFAULT, false));
+        let limits = Config { min_distance: 5000, max_distance: 200_000, max_amulet_points: 16 };
+        assert_eq!(parse_config_checked(&written), (limits, false));
         // A good key beside a bad one is kept in the corrected file.
         let (config, _) = parse_config_checked("minDistanceFromBed = 12000\nmaxAmuletPoints = 99\n");
         assert_eq!(config.min_distance, 12_000);
-        assert_eq!(config.max_amulet_points, 5);
+        assert_eq!(config.max_amulet_points, 16);
         assert_eq!(parse_config_checked(&config_text(config)), (config, false));
     }
 

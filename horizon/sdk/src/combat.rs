@@ -11,7 +11,7 @@ use mod_api::{
     LivingIncomingDamageEvent, ParticleKey, ParticleOptions, PlayerBreakSpeedEvent, PlayerRef,
     Registrar, ServerHost, SoundSource, Tag, Text, TooltipEvent,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 
 #[derive(Clone, Copy)]
@@ -43,6 +43,8 @@ struct State {
     applied: BTreeMap<i32, Applied>,
     landed: Vec<Applied>,
     echoes: BTreeMap<u128, Vec<tools::PendingEcho>>,
+    /// The item entities that `/give` spawned for its animation.
+    fakes: BTreeSet<u32>,
 }
 
 struct Particles {
@@ -488,14 +490,26 @@ fn award(host: &mut dyn ServerHost, player: PlayerRef, path: &str) {
 }
 
 pub(super) fn item_expire(host: &dyn ServerHost, event: &mut ItemExpireEvent<'_>) {
+    if with_state(|state| state.fakes.remove(&event.entity)) {
+        return;
+    }
     event.extra_life = eternal::extra_life(&event.stack.item().id(host), event.extra_life);
 }
 
 pub(super) fn item_spawn(host: &mut dyn ServerHost, event: &ItemSpawnEvent<'_>) {
-    if ids::is_eternal(event.item)
-        && let Some(entity) = host.entity(event.entity)
+    if !ids::is_eternal(event.item) {
+        return;
+    }
+    let Some(entity) = host.entity(event.entity) else {
+        return;
+    };
+    entity.set_invulnerable(host, true);
+    // `item_expire` cannot read the item entity, so the mod keeps the fake items from here.
+    if let Some(item) = host.item_entity(entity)
+        && let (Some(age), Some(delay)) = (item.age(host), item.pickup_delay(host))
+        && eternal::is_fake_item(age, delay)
     {
-        entity.set_invulnerable(host, true);
+        with_state(|state| state.fakes.insert(event.entity));
     }
 }
 

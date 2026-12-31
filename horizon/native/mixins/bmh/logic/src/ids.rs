@@ -4,7 +4,7 @@
 pub const MOD_ID: &str = "bmh";
 
 /// The mod version. It is `mod_version` in the repo's gradle.properties.
-pub const VERSION: &str = "1.9.0";
+pub const VERSION: &str = "1.10.0";
 
 /// The Eternal Sword.
 pub const ETERNAL_SWORD: &str = "bmh:eternal_sword";

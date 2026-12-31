@@ -1,5 +1,6 @@
 use crate::logic::journey as logic;
 use crate::logic::wire::{JOURNEY_CHANNEL, JourneySignal, RESPAWN_CHANNEL};
+use crate::screen::{self, Owner};
 use mod_api::client::hud_layout::PoseOp;
 use mod_api::text::TextContent;
 use mod_api::{
@@ -11,7 +12,6 @@ use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-const HOLD_SCREEN: &str = "bmh:journey";
 const PERFORM_RESPAWN: u8 = 1;
 
 struct Channels {
@@ -62,13 +62,12 @@ impl Client {
         nanos ^ self.serial.wrapping_mul(0x5DEE_CE66D)
     }
 
-    fn set_world(&mut self, world: WorldEpoch) -> bool {
-        if self.world == Some(world) {
-            return false;
+    fn set_world(&mut self, world: WorldEpoch) {
+        if self.world != Some(world) {
+            self.world = Some(world);
+            self.position = None;
+            self.journey.leave_world();
         }
-        self.world = Some(world);
-        self.position = None;
-        self.journey.leave_world()
     }
 }
 
@@ -177,18 +176,13 @@ fn playing(screen: Option<&str>) -> bool {
 
 fn receive(host: &mut dyn ClientHost, player: PlayerRef, signal: JourneySignal) {
     let screen = host.observed_screen_id();
-    let playing = playing(screen.as_ref().map(|screen| screen.id.as_str()));
-    let release = {
-        let mut state = lock(&CLIENT);
-        let release = state.set_world(player.entity().epoch());
-        let now = state.now();
-        let seed = state.seed();
-        state.journey.signal(now, signal, playing, seed);
-        release
-    };
-    if release {
-        host.mod_screen_close(HOLD_SCREEN);
-    }
+    let playing = playing(screen.as_ref().map(|screen| screen.id.as_str()))
+        || screen::is_open(host, Owner::Journey);
+    let mut state = lock(&CLIENT);
+    state.set_world(player.entity().epoch());
+    let now = state.now();
+    let seed = state.seed();
+    state.journey.signal(now, signal, playing, seed);
 }
 
 pub(super) fn disconnect() {
@@ -199,7 +193,7 @@ pub(super) fn disconnect() {
 }
 
 pub(super) fn owned_hold(host: &dyn ClientHost, screen: &str) -> bool {
-    screen == "mod" && host.mod_screen() == Some(HOLD_SCREEN) && lock(&CLIENT).journey.holds_input()
+    screen == "mod" && screen::is_open(host, Owner::Journey)
 }
 
 pub(super) fn click(host: &dyn ClientHost, event: &ScreenMouseButtonPressedPreEvent<'_>) -> Flow {
@@ -250,7 +244,7 @@ pub(super) fn frame(host: &mut dyn ClientHost) {
     let player = host.local_player();
     let screen = host.observed_screen_id();
     let screen = screen.as_ref().map(|screen| screen.id.as_str());
-    let hold_open = host.mod_screen() == Some(HOLD_SCREEN);
+    let hold_open = screen::is_open(host, Owner::Journey);
     let covered = !playing(screen) && !hold_open && screen != Some("dead");
     let position = player.and_then(|player| player.entity().position(host));
     let chunk = player.is_some_and(|player| {
@@ -261,10 +255,15 @@ pub(super) fn frame(host: &mut dyn ClientHost) {
                 .is_some_and(|pos| level.is_loaded(host, pos))
         })
     });
+    let dead = player
+        .and_then(|player| host.living(player.entity())?.health(host))
+        .is_some_and(|health| health <= 0.0);
     let gui_scale = host.gui_scale().unwrap_or(1).max(1);
-    let (commands, at, release) = {
+    let (commands, at) = {
         let mut state = lock(&CLIENT);
-        let release = player.is_some_and(|player| state.set_world(player.entity().epoch()));
+        if let Some(player) = player {
+            state.set_world(player.entity().epoch());
+        }
         if let Some(position) = position {
             state.position = Some(position);
         }
@@ -283,7 +282,7 @@ pub(super) fn frame(host: &mut dyn ClientHost) {
             ),
             seed: state.seed(),
         };
-        (state.journey.frame(&view), state.position, release)
+        (state.journey.frame(&view), state.position)
     };
     // The server sends Ready when its search ends. The held click needs no early request.
     if commands.send_respawn {
@@ -304,10 +303,12 @@ pub(super) fn frame(host: &mut dyn ClientHost) {
             host.play_local_sound(&play, 0);
         }
     }
-    if release || commands.release {
-        host.mod_screen_close(HOLD_SCREEN);
-    } else if commands.hold && !hold_open {
-        host.mod_screen_open(HOLD_SCREEN);
+    // The screen is open only while the journey asks for it in this frame, so it can never stay open.
+    // A dead player gets none: the game opens the death screen only when no other screen is open.
+    if commands.hold && !dead {
+        screen::open(host, Owner::Journey);
+    } else {
+        screen::close(host, Owner::Journey);
     }
 }
 

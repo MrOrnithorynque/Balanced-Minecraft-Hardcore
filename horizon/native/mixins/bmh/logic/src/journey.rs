@@ -1016,7 +1016,9 @@ impl Journey {
             self.respawn_sent = true;
             commands.send_respawn = true;
         }
-        let respawned = self.respawn_sent && !view.death_screen;
+        // A second death does not take this back: Java compares with the player of the first death
+        // (JourneyOverlay.java:280). Else the journey would cover the new death screen until GIVE_UP.
+        let respawned = self.respawned_at.is_some() || (self.respawn_sent && !view.death_screen);
         if respawned {
             if self.respawned_at.is_none() {
                 self.respawned_at = Some(now);
@@ -1543,6 +1545,13 @@ impl Client {
         if view.death_screen {
             if self.death.is_none() {
                 self.death = Some(DeathScreen::new(view.now));
+            }
+            if self.journey.as_ref().is_some_and(|journey| journey.awaits_arrival && !journey.arrived) {
+                // The player is still dead, so no respawn went. This happens when a dead player joins:
+                // the server sends Departure while the world loads, before the death screen opens. A
+                // journey that waits for an arrival would take every press until SERVER_WAIT.
+                self.journey = None;
+                self.armed = true;
             }
         } else if !view.covered {
             // The world shows: the death screen is closed, and the player is alive again.
@@ -2270,6 +2279,32 @@ mod tests {
         let message_end = 6016 + MESSAGE_IN + MESSAGE_HOLD + MESSAGE_OUT;
         assert!(release.is_some_and(|t| (message_end..message_end + 32).contains(&t)), "{release:?}");
         assert!(!client.holds_input());
+    }
+
+    #[test]
+    fn a_second_death_does_not_keep_the_journey() {
+        let mut journey = Journey::new(0, true, true, 1);
+        // The respawn goes at the black, the arrival comes, then the player dies again at 2 s.
+        let first = |now: i64| View { death_screen: now < 700 || now > 2000, ..view(now) };
+        run(&mut journey, 0, 700, first);
+        journey.arrive(None);
+        let (_, end) = run(&mut journey, 716, 40_000, first);
+        assert!(end.is_some_and(|t| t < 10_000), "{end:?}");
+    }
+
+    #[test]
+    fn a_player_who_joins_dead_can_respawn() {
+        let mut client = Client::new();
+        // Departure and Ready come while the world loads: no death screen yet.
+        client.signal(0, JourneySignal::Departure, true, 1);
+        client.frame(&covered_view(16));
+        client.signal(100, JourneySignal::Ready, true, 1);
+        // The death screen opens: its Respawn press is held for the fade, then the respawn goes.
+        client.frame(&client_view(200, true));
+        assert!(!client.holds_input());
+        assert!(client.death_click(1500, LEFT_BUTTON, RESPAWN, GUI, 150.0, 1));
+        assert!(!client.frame(&client_view(1516, true)).send_respawn);
+        assert!(client.frame(&client_view(2200, true)).send_respawn);
     }
 
     #[test]

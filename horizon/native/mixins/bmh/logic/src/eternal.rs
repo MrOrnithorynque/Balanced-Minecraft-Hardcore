@@ -208,6 +208,12 @@ pub fn drop_velocity(yaw: f32, pitch: f32, randomly: bool, rand: &mut impl FnMut
 /// (G_ItemEntityMixin.java:45-53, `setUnlimitedLifetime`).
 pub const EXTRA_LIFE_TICKS: i32 = 32766;
 
+/// True for the item that `/give` spawns for its animation (`ItemEntity.makeFakeItem`: age 5999 and a
+/// pickup delay). It must disappear on its first tick (G_ItemEntityMixin.java:50-52).
+pub fn is_fake_item(age: i32, pickup_delay: i32) -> bool {
+    age == 5999 && pickup_delay > 0
+}
+
 /// The extra life that an item on the ground gets. Another mod may have added to `current`.
 pub fn extra_life(item: &str, current: i32) -> i32 {
     if is_eternal(item) { current.max(EXTRA_LIFE_TICKS) } else { current }
@@ -733,6 +739,14 @@ mod tests {
         assert_eq!(extra_life(ETERNAL_AXE, 40000), 40000);
         assert_eq!(extra_life("minecraft:dirt", 0), 0);
         assert_eq!(extra_life(NAVIGATOR_AMULET, 0), 0);
+    }
+
+    #[test]
+    fn only_the_item_of_the_give_animation_is_fake() {
+        assert!(is_fake_item(5999, 32767));
+        // An item that a player dropped 5999 ticks ago has no pickup delay any more.
+        assert!(!is_fake_item(5999, 0));
+        assert!(!is_fake_item(0, 40));
     }
 
     // ---- E12 ----

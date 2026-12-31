@@ -140,7 +140,7 @@ pub(super) fn tick(host: &mut dyn ServerHost, player: PlayerRef) {
     if level.dimension().id(host).as_deref() != Some(&record.dimension) {
         return;
     }
-    let Some([x, _, z]) = player.entity().position(host) else {
+    let Some(position @ [x, _, z]) = player.entity().position(host) else {
         return;
     };
     let Some(home) = logic::reached(&record, x, z) else {
@@ -157,9 +157,11 @@ pub(super) fn tick(host: &mut dyn ServerHost, player: PlayerRef) {
         return;
     }
 
-    player.play_sound(
+    // For everybody near, the player too: no client plays this bell by itself (HomecomingHandler.java:176).
+    level.play_sound(
         host,
         respawn::BELL_SOUND,
+        position,
         SoundSource::Players,
         respawn::BELL_VOLUME,
         logic::BELL_PITCH,
