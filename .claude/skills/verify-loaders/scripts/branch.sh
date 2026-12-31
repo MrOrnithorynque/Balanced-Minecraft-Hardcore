@@ -12,7 +12,8 @@ set -u
 BR=$1; MCV=$2; LABEL=$3; shift 3
 SCRIPTS=$(cd "$(dirname "$0")" && pwd)
 . "$SCRIPTS/lib.sh"
-need_bots
+BOTS=0; has_bot_data "$MCV" && BOTS=1
+[ $BOTS = 0 ] || need_bots
 WT=$REPO/.claude/worktrees/verify-$LABEL
 OUT=$OUTROOT/$LABEL
 JH=$(jdk_for "$MCV") || exit 2
@@ -73,7 +74,11 @@ for L in $LOADERS; do
   SLOG="$OUT/server-$L.log"
   boot_server "$WT" "$L" "$JH" "$SLOG"
   AM="-"; SM="-"
-  if [ $UP = 1 ]; then
+  if [ $UP = 1 ] && [ $BOTS = 0 ]; then
+    say "$L server up after $(( $(date +%s) - BOOT_START )) s"
+    say "$L bots: $(no_bot_word "$MCV"), skipped"
+    stop_server
+  elif [ $UP = 1 ]; then
     say "$L server up after $(( $(date +%s) - BOOT_START )) s"
     # The amulet scenario of this skill checks the named points. A tree from 1.5.0 to 1.6.x (one Home) runs the Home
     # version kept on main in docs/redesign (mc-1.21.1 has no docs/redesign); a tree before 1.5.0 gets amulet=-.
@@ -98,7 +103,9 @@ for L in $LOADERS; do
   release
   SERR=$(grep -E '/ERROR\]|Exception|Caused by|Mixin apply failed' "$SLOG" | grep -i -E 'bmh|mixin|mrornithorynque' | grep -v -c 'test_block')
   TAG=$(grep -c 'echo_sense_ores lists 19 blocks' "$SLOG")
-  say "$L server: up=$UP amulet=$AM smoke=$SM bmh-errors=$SERR echo-tag-lines=$TAG"
+  BOTWORDS="amulet=$AM smoke=$SM"
+  [ $BOTS = 1 ] || BOTWORDS="bots=skipped ($(no_bot_word "$MCV"))"
+  say "$L server: up=$UP $BOTWORDS bmh-errors=$SERR echo-tag-lines=$TAG"
 
   # 5. Singleplayer client on a copy of that world, with the smoke hook
   CS="-"; SHOTS=0; CERR="-"
@@ -146,7 +153,7 @@ PY
     CERR=$(grep -E '/ERROR\]|/WARN\].*(Missing textures|Unable to (load|resolve)|Exception)|Exception|Caused by|Mixin apply failed' "$CLOG" | grep -i -E 'bmh|mixin|mrornithorynque' | grep -v -c 'test_block')
   fi
   say "$L client: reached-stop=$CS screenshots=$SHOTS bmh-errors=$CERR"
-  LINE="$LINE | $L up=$UP amulet=$AM smoke=$SM srvErr=$SERR tag=$TAG client=$CS shots=$SHOTS cliErr=$CERR"
+  LINE="$LINE | $L up=$UP $BOTWORDS srvErr=$SERR tag=$TAG client=$CS shots=$SHOTS cliErr=$CERR"
 done
 
 # 6. Remove the hook, leave the worktree as the branch
