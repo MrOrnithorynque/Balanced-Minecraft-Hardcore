@@ -277,4 +277,90 @@ public final class MockPlayers {
             throw new IllegalStateException(e);
         }
     }
+
+    /** The block of a red bed (26.4 groups the colored blocks). */
+    public static net.minecraft.world.level.block.Block redBed() {
+        return net.minecraft.world.level.block.Blocks.RED_BED;
+    }
+
+    /** Fires vanilla's tick advancement trigger for a player (26.4 moved the class of the triggers). */
+    public static void triggerTick(ServerPlayer player) {
+        net.minecraft.advancements.CriteriaTriggers.TICK.trigger(player);
+    }
+
+    /** Damages an entity, as the server does it. */
+    public static void hurt(Entity target, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        target.hurtServer((ServerLevel) target.level(), source, amount);
+    }
+
+    /** A cow without AI, added to the level: a mob that can hold a totem. */
+    public static LivingEntity cow(ServerLevel level, double x, double y, double z) {
+        net.minecraft.world.entity.animal.cow.Cow cow = EntityType.COW.create(level, EntitySpawnReason.COMMAND);
+        cow.snapTo(x, y, z, 0, 0);
+        cow.setNoAi(true);
+        level.addFreshEntity(cow);
+        return cow;
+    }
+
+    /** The custom data of a stack as SNBT text, or "" when it has none. */
+    public static String customDataText(ItemStack stack) {
+        net.minecraft.world.item.component.CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        return data == null ? "" : data.copyTag().toString();
+    }
+
+    /** The text of an action bar packet, or null for any other packet. */
+    public static Component overlayText(Packet<?> packet) {
+        if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetActionBarTextPacket bar) return bar.text();
+        if (packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket chat && chat.overlay()) return chat.content();
+        return null;
+    }
+
+    /** The text of a chat packet (not the action bar), or null for any other packet. */
+    public static Component chatText(Packet<?> packet) {
+        return packet instanceof net.minecraft.network.protocol.game.ClientboundSystemChatPacket chat && !chat.overlay()
+                ? chat.content()
+                : null;
+    }
+
+    /** The command (no slash) that the client of this player sends: the server parses and runs it as typed. */
+    public static void command(ServerPlayer player, String command) {
+        decayCommandSpam(player.connection);
+        player.connection.handleChatCommand(new net.minecraft.network.protocol.game.ServerboundChatCommandPacket(command));
+    }
+
+    /**
+     * Each command raises the spam counter of the connection, and each tick of the connection lowers it. The server never
+     * ticks the connection of a mock player: without this, vanilla disconnects the mock at its tenth command. One call is
+     * worth one second of ticks.
+     */
+    private static void decayCommandSpam(ServerGamePacketListenerImpl connection) {
+        try {
+            java.lang.reflect.Field field = ServerGamePacketListenerImpl.class.getDeclaredField("chatSpamThrottler");
+            field.setAccessible(true);
+            net.minecraft.util.TickThrottler throttler = (net.minecraft.util.TickThrottler) field.get(connection);
+            for (int i = 0; i < 20; i++) throttler.tick();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Sets the time of the Overworld clock, in ticks since the world began. */
+    public static void setDayTime(MinecraftServer server, long ticks) {
+        server.clockManager().setTotalTicks(server.registryAccess().getOrThrow(net.minecraft.world.clock.WorldClocks.OVERWORLD), ticks);
+    }
+
+    /** The time of the Overworld clock, in ticks since the world began. */
+    public static long dayTime(ServerLevel level) {
+        return level.getOverworldClockTime();
+    }
+
+    /** The key of vanilla's daylight cycle rule. */
+    public static Object advanceTimeRule() {
+        return GameRules.ADVANCE_TIME;
+    }
+
+    /** A number key press on a menu slot: the slot and the hotbar slot swap their stacks. */
+    public static void swapWithHotbar(AbstractContainerMenu menu, int slot, int hotbar, ServerPlayer player) {
+        menu.clicked(slot, hotbar, ContainerInput.SWAP, player);
+    }
 }

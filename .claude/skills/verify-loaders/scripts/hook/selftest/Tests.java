@@ -18,7 +18,18 @@ final class Tests {
             new MenuTest(),
             new EternalWearTest(),
             new AdvancementTest(),
-            new GiveTest());
+            new TotemNerfTest(),
+            new EternityTotemTest(),
+            new ContainerTotemTest(),
+            new TotemAnvilTest(),
+            new MoonRitualTest(),
+            new GroundItemTest(),
+            new EchoStrikeTest(),
+            new EchoSenseTest(),
+            new AmuletReadingTest(),
+            new AmuletPointsTest(),
+            new AmuletCommandTest(),
+            new ItemSetTest());
 
     private Tests() {
     }
