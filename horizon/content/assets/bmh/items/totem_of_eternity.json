@@ -1,6 +1,15 @@
 {
     "model": {
-        "type": "minecraft:model",
-        "model": "bmh:item/totem_of_eternity"
+        "type": "minecraft:composite",
+        "models": [
+            {
+                "type": "minecraft:model",
+                "model": "bmh:item/totem_of_eternity"
+            },
+            {
+                "type": "minecraft:model",
+                "model": "bmh:item/totem_of_eternity_shine"
+            }
+        ]
     }
 }

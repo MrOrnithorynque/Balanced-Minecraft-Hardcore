@@ -1,0 +1,119 @@
+{
+  "sources": [
+    {
+      "type": "bmh:recolor",
+      "sprite": "bmh:item/totem_of_eternity",
+      "base": "minecraft:item/totem_of_undying",
+      "pieces": ["0 0 16 16 0 0"],
+      "colors": {
+        "00bb46": "00aa2c",
+        "41e67f": "41f384",
+        "85400f": "111111",
+        "a05b23": "271c1d",
+        "c58742": "302929",
+        "d1a75d": "4d4143",
+        "eadb84": "474548",
+        "f8eea5": "4e484d",
+        "fdfbee": "747174"
+      }
+    },
+    {
+      "type": "bmh:recolor",
+      "sprite": "bmh:item/sleeping_totem",
+      "base": "minecraft:item/totem_of_undying",
+      "pieces": ["0 0 16 16 0 0"],
+      "colors": {
+        "00bb46": "0f1c1b",
+        "41e67f": "5f5759",
+        "85400f": "111111",
+        "a05b23": "271c1d",
+        "c58742": "302929",
+        "d1a75d": "4d4143",
+        "eadb84": "474548",
+        "f8eea5": "4e484d",
+        "fdfbee": "5f5759"
+      }
+    },
+    {
+      "type": "bmh:recolor",
+      "sprite": "bmh:item/dormant_totem",
+      "base": "minecraft:item/totem_of_undying",
+      "pieces": ["0 0 16 16 0 0"],
+      "colors": {
+        "00bb46": "0c0a0b",
+        "41e67f": "0c0a0b",
+        "85400f": "111111",
+        "a05b23": "271c1d",
+        "c58742": "302929",
+        "d1a75d": "4d4143",
+        "eadb84": "474548",
+        "f8eea5": "4e484d",
+        "fdfbee": "1c1719"
+      }
+    },
+    {
+      "type": "bmh:recolor",
+      "sprite": "bmh:item/eternal_bundle_filled",
+      "base": "minecraft:item/yellow_bundle",
+      "pieces": ["0 0 16 16 0 0"],
+      "colors": {
+        "8f4e15": "181514",
+        "bb6c14": "232020",
+        "c78414": "2e292b",
+        "df9e13": "3e373b",
+        "f2c705": "4c4345",
+        "ffe57b": "635c5e"
+      }
+    },
+    {
+      "type": "bmh:recolor",
+      "sprite": "bmh:item/eternal_pickaxe",
+      "base": "minecraft:item/netherite_pickaxe",
+      "pieces": ["0 2 15 13 1 0", "2 11 4 4 0 12"],
+      "colors": {
+        "434043": "3b393b",
+        "4a2940": "271c1d",
+        "4f3c3e": "434043"
+      }
+    },
+    {
+      "type": "bmh:recolor",
+      "sprite": "bmh:item/eternal_axe",
+      "base": "minecraft:item/netherite_pickaxe",
+      "pieces": ["2 6 10 9 0 7"],
+      "colors": {
+        "231012": "1e070a",
+        "2f2122": "2b1b1c",
+        "3b393b": "413e41",
+        "434043": "413e41",
+        "603432": "413e41"
+      }
+    },
+    {
+      "type": "bmh:recolor",
+      "sprite": "bmh:item/eternal_sword",
+      "base": "minecraft:item/netherite_sword",
+      "pieces": ["0 13 3 3 0 13", "12 0 4 3 12 0"],
+      "colors": {
+        "160814": "160914",
+        "322727": "302726",
+        "3b393b": "734643",
+        "706770": "6e666e",
+        "867b86": "51444f"
+      }
+    },
+    {
+      "type": "bmh:recolor",
+      "sprite": "bmh:item/eternal_sword_in_hand",
+      "base": "minecraft:item/netherite_sword",
+      "pieces": ["0 13 3 3 0 17", "12 0 4 3 16 0"],
+      "colors": {
+        "160814": "160914",
+        "322727": "302726",
+        "3b393b": "734643",
+        "706770": "6e666e",
+        "867b86": "51444f"
+      }
+    }
+  ]
+}

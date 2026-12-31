@@ -10,6 +10,7 @@ pub mod homecoming;
 pub mod ids;
 pub mod journey;
 pub mod moon;
+pub mod recolor;
 pub mod respawn;
 pub mod settings;
 pub mod stars;

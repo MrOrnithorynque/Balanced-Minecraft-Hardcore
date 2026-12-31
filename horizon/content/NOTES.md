@@ -7,7 +7,7 @@ Mod id `bmh`, version 1.9.0 (`mod_version` in `gradle.properties`:41). The mod h
 - `horizon-mod.toml`: manifest. `api = "0.2"`, `side = "both"`, `capabilities = ["registries"]`.
 - `data/bmh/horizon/item/*.json`: nine item declarations (new, see the table).
 - `data/bmh/horizon/creative_tab/bmh_tab.json`: the creative tab (new).
-- `assets/` and `data/` otherwise: copied with `rsync -a` from `common/src/main/resources/`. The copy covers recipes (8), tags (3 in `bmh`, 3 in `minecraft`), advancements (20), 10 lang files, 9 item model definitions, 43 models, 44 texture files, `sounds.json` and 11 ogg files. An earlier run copied the same files. This run copied them again and checked with `diff -rq`: the only difference is `assets/bmh/items/navigator_amulet.json` (below).
+- `assets/` and `data/` otherwise: copied with `rsync -a` from `common/src/main/resources/`. The copy covers recipes (8), tags (3 in `bmh`, 3 in `minecraft`), advancements (20), 10 lang files, 9 item model definitions, 43 models, 44 texture files, `sounds.json` and 11 ogg files (2 now, see "Files changed after the copy"). An earlier run copied the same files. This run copied them again and checked with `diff -rq`: the only difference is `assets/bmh/items/navigator_amulet.json` (below).
 
 ## Items
 
@@ -41,8 +41,25 @@ The native model hook reads the position of the amulet's owner. In the Overworld
 |---|---|---|
 | `data/bmh/horizon/item/navigator_amulet.json` | The `components` block (`minecraft:lodestone_tracker`) was removed. | The game refuses the type in a content item (game log, first run). |
 | `assets/bmh/items/navigator_amulet.json` | `"property": "bmh:north"` became `"property": "minecraft:compass"` plus `"target": "lodestone"`. The scale (32.0), the 32 thresholds and the models are unchanged. | Horizon cannot read `bmh:north`. |
+| `assets/bmh/textures/item/{totem_of_eternity,sleeping_totem,dormant_totem,eternal_bundle_filled,eternal_pickaxe,eternal_axe,eternal_sword,eternal_sword_in_hand}.png` | Each file holds only BMH's own pixels (27, 27, 26, 8, 33, 70, 94 and 110). The rest is clear. | The full pictures hold parts of Minecraft pictures with other colors, and the registry refuses them. See the next section. |
+| `assets/minecraft/atlases/items.json` | New: one `bmh:recolor` source for each of the eight pictures, with the pieces to take and the colors to change. | The game of the player makes the full pictures. |
+| `assets/bmh/textures/item/totem_of_eternity_shine.png` and its `.mcmeta`, `assets/bmh/models/item/totem_of_eternity_shine.json` | New: the pixels that move in the animation, and the model that draws them. `totem_of_eternity.png.mcmeta` is gone. | The game does not animate a picture that a mod makes at load time. |
+| `assets/bmh/items/totem_of_eternity.json` | The model is a `minecraft:composite` of the totem and its shine. | Same reason. |
+| `assets/bmh/sounds/bundle_*.ogg` | The nine files are gone. | They were copies of Minecraft sounds, and nothing played them. |
 
 Nothing else was edited. In particular the lang files keep `%%` in `tooltip.bmh.death_wear` (see open questions), and `data/minecraft/tags/item/{swords,axes,pickaxes}.json` are unchanged: Horizon's sweep reads the `minecraft:swords` tag (audit 3, feature 1).
+
+## The pictures made at load time
+
+Eight BMH pictures start from a Minecraft picture: the three totems and the filled bundle (the whole picture), the Eternal Pickaxe (most of the netherite pickaxe), the Eternal Axe (the handle of the netherite pickaxe) and the two Eternal Sword pictures (the pommel and the tip outline of the netherite sword). The package must not hold Minecraft pictures, so it holds only the pieces to take, the color changes and BMH's own pixels. `horizon/sdk/src/recolor.rs` answers the `bmh:recolor` sprite source: it reads the Minecraft picture from the game of the player, puts its pieces in place, changes the colors, and puts BMH's pixels on top. The PNG reader, the pieces and the color change are in `horizon/native/mixins/bmh/logic/src/recolor.rs`.
+
+- The full pictures stay in `common/src/main/resources`, for the Java mod. To change one, edit it there and run `java horizon/tools/Recolor.java <minecraft client jar>`: it writes the eight own-pixel files, the shine, its model and `atlases/items.json`. Never copy the full picture here.
+- A resource pack that changes the Totem of Undying does not change BMH's totems (the same for the bundle and the tools). A resource pack with its own `bmh:item/...` picture replaces BMH's, as before. For the Totem of Eternity it must also replace `totem_of_eternity_shine.png`.
+- A piece is `x y width height x y`: a rectangle of the Minecraft picture, then its place in BMH's picture. The list is in `Recolor.java`.
+- One pixel of the Eternal Pickaxe has the opacity 254 in the full picture. The made picture has 255 there. In the hand, about 130 single screen pixels on the edges between two faces change.
+- The checker wants a file for each texture of a model. That is why BMH's own pixels sit at the path of the full picture.
+- A dedicated server logs one line at start, `a pack's atlas file skipped: sources[0]: unknown sprite source type bmh:recolor`. It draws nothing, so this has no effect.
+- The older mixin route (`horizon/tools/package.py`) does not register the source: with it, the eight pictures show only BMH's own pixels.
 
 ## Java resources not carried over
 
@@ -59,9 +76,9 @@ Nothing else was edited. In particular the lang files keep `%%` in `tooltip.bmh.
 4. `minecraft:compass` as a template (open: no click on a lodestone was tried): if Horizon ties "use on a lodestone" to the compass id, the amulet might not get it (that is wanted). If it ties it to the component, a click on a lodestone could retarget the needle. Test in game.
 5. `crafting_remainder`, tags and recipes of `minecraft:bundle`: the Java recipe `bundle.json` still crafts the vanilla bundle. Not checked in game.
 6. Lang `%%` in `tooltip.bmh.death_wear`: Java needs `%%` to print "%". Horizon's lang loader may print it twice.
-7. `totem_of_eternity.png.mcmeta` (animation): not checked that Horizon animates it.
+7. SETTLED by the game (2026-12-31): Horizon animates the totem, now through `totem_of_eternity_shine.png`.
 8. The tooltips are code in the Java mod. I did not put them in `minecraft:lore`, so that the native mod owns all of them. Say if you want the static lines as lore.
-9. Unused sounds: the nine bundle ogg files are copies of vanilla sounds that Java never plays. They are carried over unchanged.
+9. SETTLED: the nine bundle ogg files were copies of vanilla sounds that nothing played. They are gone.
 
 ## Validation
 

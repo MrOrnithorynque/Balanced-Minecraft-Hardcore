@@ -20,6 +20,7 @@ mod amulet;
 mod combat;
 mod homecoming;
 mod journey;
+mod recolor;
 mod respawn;
 mod ritual;
 mod screen;
@@ -297,6 +298,22 @@ impl Hooks for Bmh {
 
     fn music(&self, _host: &dyn ClientHost, event: &mut mod_api::MusicEvent<'_>) {
         journey::music(event);
+    }
+
+    fn register_sprite_sources(
+        &self,
+        _context: &RegistrationContext,
+        event: &mut mod_api::RegisterSpriteSourcesEvent<'_>,
+    ) {
+        event.sources.push(recolor::SOURCE.into());
+    }
+
+    fn sprite_source_read(
+        &self,
+        _context: &RegistrationContext,
+        event: &mut mod_api::SpriteSourceReadEvent<'_>,
+    ) {
+        recolor::read(event);
     }
 
     fn register_range_select_item_model_property(
