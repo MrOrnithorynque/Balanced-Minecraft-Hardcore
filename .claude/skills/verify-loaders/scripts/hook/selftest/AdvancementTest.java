@@ -12,7 +12,6 @@ import github.mrornithorynque.bmh.handlers.TotemOfEternityHandler;
 import github.mrornithorynque.bmh.init.ItemInit;
 import github.mrornithorynque.bmh.platform.Services;
 import github.mrornithorynque.bmh.utilities.BMHGameRules;
-import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
@@ -65,7 +64,7 @@ final class AdvancementTest implements SelfTest.Test {
         ctx.check("the second award does nothing", !second, "second " + second);
         ctx.check("a missing advancement does nothing", !BmhAdvancements.award(player, "no/such/thing"), "award returned true");
 
-        CriteriaTriggers.TICK.trigger(player);
+        MockPlayers.triggerTick(player);
         ctx.check("the root is awarded by the tick trigger", BmhAdvancements.isDone(player, "root"), "root not done");
 
         // One Totem of Eternity at most, and all five Eternal Items at once, as "Everything that stays" needs.

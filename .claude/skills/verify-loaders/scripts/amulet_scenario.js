@@ -86,6 +86,22 @@ async function joinBot () {
   return bot
 }
 
+// A "use item" right after a tp can come before the server takes the new position (1.20 Fabric made no reading once):
+// wait until the bot has the position and the server reports it, then give the server a margin.
+async function teleport (bot, x, y, z) {
+  rcon('tp ' + NAME + ' ' + x + ' ' + y + ' ' + z)
+  const near = (ax, az) => Math.abs(ax - x) < 0.5 && Math.abs(az - z) < 0.5
+  const start = Date.now()
+  while (Date.now() - start < 15000) {
+    const p = pos(bot)
+    if (near(p.x, p.z)) {
+      const m = rcon('data get entity ' + NAME + ' Pos').match(/\[(-?[\d.]+)d, (-?[\d.]+)d, (-?[\d.]+)d\]/)
+      if (m && near(parseFloat(m[1]), parseFloat(m[3]))) break
+    }
+    await sleep(100)
+  }
+  await sleep(1200)
+}
 async function use (bot) { lastUse = Date.now(); bot.activateItem(); await sleep(50); bot.deactivateItem() }
 async function click (bot, block) { lastUse = Date.now(); await bot.activateBlock(block) }
 
@@ -253,14 +269,16 @@ async function main () {
   const cases = [['south of the point', 0, 30], ['west of the point', -30, 0], ['north of the point', 0, -30], ['east of the point', 30, 0]]
   for (const [label, dx, dz] of cases) {
     const px = H.x + dx; const pz = H.z + dz
-    rcon('tp ' + NAME + ' ' + px + ' ' + (hy + 0) + ' ' + pz)
-    await sleep(1200)
+    await teleport(bot, px, hy, pz)
     chats = []
+    bars = []
     await use(bot)
-    await sleep(500)
+    // The reading is on the stack when its message comes: do not read the stack before that.
+    const bar = await waitBar('bmh.amulet.reading', 4000)
+    await sleep(300)
     const az = num(/azimuths: \[([-\d.]+)f/, stack())
     const expected = ((Math.atan2(H.x - px, pz - H.z) * 180 / Math.PI) % 360 + 360) % 360
-    check('azimuth ' + label + ': ' + expected.toFixed(1), az !== null && Math.abs(az - expected) < 0.01, 'got ' + az)
+    check('azimuth ' + label + ': ' + expected.toFixed(1), az !== null && Math.abs(az - expected) < 0.01, 'got ' + az + (bar ? '' : ', no reading message'))
     if (label === 'south of the point') {
       const st = stack()
       check('the reading carries the point name and an empty name for the world spawn, and nothing in chat', /names: \["Bed", ""\]/.test(st) && /spawn: 1/.test(st) && !chats.some((c) => c.text.includes('Bed')), st)
