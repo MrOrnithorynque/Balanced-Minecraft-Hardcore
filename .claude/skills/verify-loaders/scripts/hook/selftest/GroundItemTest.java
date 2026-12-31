@@ -30,6 +30,8 @@ final class GroundItemTest implements SelfTest.Test {
                     "give bmh_give bmh:eternal_sword");
             ctx.server.getCommands().performPrefixedCommand(ctx.server.createCommandSourceStack(),
                     "give bmh_give minecraft:netherite_sword");
+            ctx.check("control: /give spawns an item for its animation", !ctx.level.getEntitiesOfClass(ItemEntity.class,
+                    ctx.live(player).getBoundingBox().inflate(4)).isEmpty(), "");
             ctx.later(10, () -> {
                 List<ItemEntity> left = ctx.level.getEntitiesOfClass(ItemEntity.class,
                         ctx.live(player).getBoundingBox().inflate(4));

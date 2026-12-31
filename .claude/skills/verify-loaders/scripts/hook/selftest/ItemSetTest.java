@@ -6,6 +6,7 @@ import java.util.stream.Collectors;
 
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * The bmh items are exactly the ones the mod means to ship, and /give puts one of each in the inventory of a player.
@@ -34,7 +35,9 @@ final class ItemSetTest implements SelfTest.Test {
         for (String id : EXPECTED) {
             ctx.live(player).getInventory().clearContent();
             give(ctx, id);
-            String got = ctx.live(player).getInventory().getItem(0).toString();
+            // ItemStack.toString() leaves out the namespace before 1.21: read the id from the registry.
+            ItemStack stack = ctx.live(player).getInventory().getItem(0);
+            String got = stack.getCount() + " " + BuiltInRegistries.ITEM.getKey(stack.getItem());
             ctx.check("/give bmh:" + id, got.equals("1 bmh:" + id), "slot 0 " + got);
         }
     }
