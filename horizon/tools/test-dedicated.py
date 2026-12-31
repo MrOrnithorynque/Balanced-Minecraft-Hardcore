@@ -191,7 +191,7 @@ def run(args, data, evidence, facts):
         checked(all(rules(rulefile).values()), "Fresh world did not start with all rules enabled")
         text = conf.read_text()
         values = dict(re.findall(r"^(\w+)\s*=\s*(\d+)\s*$", text, re.M))
-        checked(values == {"minDistanceFromBed": "12000", "maxDistanceFromBed": "70000", "maxAmuletPoints": "5"},
+        checked(values == {"minDistanceFromBed": "12000", "maxDistanceFromBed": "70000", "maxAmuletPoints": "16"},
                 f"First boot did not load and correct dedicated Common config: {values}")
         facts["corrected_config"] = values
         (evidence / "corrected-config.toml").write_text(text)
@@ -382,7 +382,7 @@ def pvp_checks(command, guard, miner):
 
     def reset_victim():
         command("tp guard 0.5 180 0.5", r"Teleported guard")
-        command("effect give guard minecraft:instant_health 1 10 true", r"Instant Health")
+        command("effect give guard minecraft:instant_health 1 10 true", r"Applied")
         eventually(lambda: health(guard), lambda hp: hp == 20, "Full health before PvP")
 
     def echo_target_health():

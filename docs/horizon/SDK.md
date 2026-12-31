@@ -1,7 +1,7 @@
 # Horizon SDK package
 
 The SDK package uses native Horizon hooks and the same item IDs and resources as the original port.
-It targets Minecraft 26.4.1 and Horizon Nightly `fbf1ec3bd1fa6b7749fb4e9c66f58f94a2e6c5b6`.
+It targets Minecraft 26.4.1 and Horizon Nightly `66610a21ef0f07dd79a9c333f58d96a10c3b4186`.
 The manifest in `horizon/sdk/horizon-mod.toml` contains the build pins.
 
 ## Quick start on macOS
@@ -17,6 +17,14 @@ The variable `BMH_HORIZON_CACHE` changes that folder. Do not use `~/Library/Cach
 | `bash horizon/tools/sdk/play.sh` | The game in a window, with sound. |
 | `bash horizon/tools/sdk/client.sh start` | A test client without a window. |
 | `bash horizon/tools/sdk/sound_check.sh <new folder>` | Recordings that prove the game makes sound. |
+
+## Move to a new Nightly
+
+1. Read the release `sdk-<commit>` of `horizon-rust/horizon`. Its `sdk.json` gives the game, mixins and Rust versions.
+2. Change `horizon` (and `mixins` and `game`, if they changed) in `horizon/sdk/horizon-mod.toml`.
+3. Change `NIGHTLY_DATE`, `LAUNCHER_TAG` and `RUST` in `horizon/tools/sdk/env.sh`, and the commit in this file.
+4. Run `setup.sh`, `gates.sh` and `native_build.sh`. A new game version also needs new Minecraft files.
+5. Test in the game: open each screen, die once, and do the moon ritual. The gates do not find a changed behavior.
 
 ## Build the package
 
@@ -35,7 +43,7 @@ For a development build, stage the same project in a new folder and build it wit
 ```sh
 python3 horizon/tools/package-sdk.py --stage /path/to/bmh-sdk-project
 horizon-launcher native-build /path/to/bmh-sdk-project \
-  --version nightly-2026-12-29-fbf1ec3 --trust-native-code
+  --version nightly-2026-12-30-66610a2 --trust-native-code
 ```
 
 Prepare the pinned Nightly's resources before the native build.
@@ -49,7 +57,7 @@ Give the test script the launcher's staged version folder and the prepared resou
 ```sh
 python3 horizon/tools/test-dedicated.py --multiplayer \
   --launcher /path/to/horizon-launcher \
-  --bin-dir /path/to/launcher/versions/native-fbf1ec3-BUILD \
+  --bin-dir /path/to/launcher/versions/native-66610a2-BUILD \
   --resources /path/to/prepared/resources/26.4.1 \
   --package horizon/build/bmh-1.10.0-horizon-26.4.1.hmod \
   --out horizon/build/test-results

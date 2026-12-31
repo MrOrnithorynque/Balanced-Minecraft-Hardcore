@@ -3,8 +3,8 @@
 # macOS can delete the files there.
 
 # The pins. The commit and the game version come from horizon/sdk/horizon-mod.toml.
-NIGHTLY_DATE=2026-12-29
-LAUNCHER_TAG=launcher@0.2.167
+NIGHTLY_DATE=2026-12-30
+LAUNCHER_TAG=launcher@0.2.168
 RUST=1.99.1
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -16,17 +16,15 @@ GAME="$(pin game)"
 NIGHTLY="nightly-$NIGHTLY_DATE-${COMMIT:0:7}"
 
 LS="$C/launcher-state"
-LAUNCHER="$C/launcher/Horizon.app/Contents/MacOS/horizon-launcher"
+LAUNCHER="$C/launcher/$LAUNCHER_TAG/Horizon.app/Contents/MacOS/horizon-launcher"
 # BMH_HORIZON_RES names other prepared resources, for a test.
 RES="${BMH_HORIZON_RES:-$LS/versions/$NIGHTLY/.local/horizon-client/$GAME}"
 API="$C/sdk/$COMMIT/api-source"
-MIRROR="$C/mirror"
-CHECKER="$C/tools/cargo-horizon-mod"
+# The launcher and the checker have their version in the path, so a new pin never uses the old ones.
+CHECKER="$C/tools/${COMMIT:0:7}/cargo-horizon-mod"
 
 # Never start the launcher without a subcommand, and never with --help: it opens a window.
-# The SDK comes from Horizon's servers. Its signature must be on Horizon's current list of releases.
-# BMH_HORIZON_OFFLINE=1 reads the SDK from the local mirror. This works only while the stored list is current.
-[ -z "${BMH_HORIZON_OFFLINE:-}" ] || export HORIZON_SDK_BASE="$MIRROR"
+# The launcher and the checker get the SDK from Horizon's servers and check its signature.
 export HORIZON_LAUNCHER_HOME="$LS" HORIZON_HOME="$C/launcher-home" HORIZON_LAUNCHER_NO_SELF_UPDATE=1 HORIZON_TELEMETRY_URL=off HORIZON_NO_DISCORD=1
 
 # The newest build of BMH, or the version folder name in $1.

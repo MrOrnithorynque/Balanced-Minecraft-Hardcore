@@ -111,12 +111,14 @@ pub(crate) fn tick(host: &mut dyn ClientHost) {
         } => {
             let editing = name.is_some();
             let mut widgets = Widgets::new();
-            let mut field = TextField::new([0.0; 4], logic::MAX_NAME_LENGTH);
+            let layout = logic::naming_layout(0, 0, editing);
+            // Horizon gives no focus to a widget without a size. The first draw sets the position.
+            let rect = layout.field.map(|value| value as f32);
+            let mut field = TextField::new(rect, logic::MAX_NAME_LENGTH);
             if let Some(name) = name {
                 field.set_value(&name);
             }
             let field = widgets.add_text_field(field);
-            let layout = logic::naming_layout(0, 0, editing);
             let buttons = layout
                 .buttons
                 .into_iter()

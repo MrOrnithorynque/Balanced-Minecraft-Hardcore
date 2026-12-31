@@ -64,12 +64,12 @@ def place_all(kind, jobs):
 
 def main():
     version, root = sys.argv[1], Path(sys.argv[2])
-    entry = next(v for v in json.loads(fetch(MANIFEST))["versions"] if v["id"] == version)
     folder = root / "versions" / version
     # Mojang can write the version file again with the same jars. Horizon accepts only some of these files.
     local = CACHES / f"neoformruntime/artifacts/minecraft_{version}_version_manifest.json"
     manifest = folder / f"{version}.json"
-    if not manifest.is_file():
+    if not manifest.is_file():  # a complete folder needs no network
+        entry = next(v for v in json.loads(fetch(MANIFEST))["versions"] if v["id"] == version)
         place_all("version file", [(manifest, entry["sha1"], [local], entry["url"])])
     data = json.loads(manifest.read_bytes())
     jars = CACHES / "neoformruntime/artifacts"
