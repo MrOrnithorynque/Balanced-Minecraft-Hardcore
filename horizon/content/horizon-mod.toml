@@ -1,6 +1,6 @@
 id = "bmh"
 name = "Balanced Minecraft Hardcore"
-version = "1.10.0"
+version = "1.10.1"
 description = "Death sends you on a distant respawn instead of ending the run. Content part: items, recipes, tags, advancements, models, textures, sounds and language files."
 authors = ["MrOrnithorynque"]
 api = "0.2"

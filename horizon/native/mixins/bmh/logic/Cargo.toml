@@ -1,6 +1,6 @@
 [package]
 name = "bmh_logic"
-version = "1.10.0"
+version = "1.10.1"
 edition = "2024"
 license = "MIT"
 publish = false

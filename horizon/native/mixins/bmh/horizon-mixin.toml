@@ -2,7 +2,7 @@
 # Every hook is named by its target path (decision D3). docs/horizon/HOOKS.md lists them.
 [mod]
 id = "bmh"
-version = "1.10.0"
+version = "1.10.1"
 priority = 100
 
 # The Nightly of 2026-11-08 (decision D1): it compiles the pending hooks that BMH needs.
